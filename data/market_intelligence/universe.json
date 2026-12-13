@@ -1,0 +1,505 @@
+{
+  "schema_version": 1,
+  "constituents": [
+    {
+      "symbol": "ADANIENT",
+      "company_name": "Adani Enterprises Ltd.",
+      "sector": "Metals & Mining",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE423A01024",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "ADANIPORTS",
+      "company_name": "Adani Ports and Special Economic Zone Ltd.",
+      "sector": "Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE742F01042",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "APOLLOHOSP",
+      "company_name": "Apollo Hospitals Enterprise Ltd.",
+      "sector": "Healthcare",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE437A01024",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "ASIANPAINT",
+      "company_name": "Asian Paints Ltd.",
+      "sector": "Consumer Durables",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE021A01026",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "AXISBANK",
+      "company_name": "Axis Bank Ltd.",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE238A01034",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "BSE",
+      "company_name": "BSE Ltd.",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE118H01025",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "BAJAJ-AUTO",
+      "company_name": "Bajaj Auto Ltd.",
+      "sector": "Automobile and Auto Components",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE917I01010",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "BAJFINANCE",
+      "company_name": "Bajaj Finance Ltd.",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE296A01032",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "BAJAJFINSV",
+      "company_name": "Bajaj Finserv Ltd.",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE918I01026",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "BEL",
+      "company_name": "Bharat Electronics Ltd.",
+      "sector": "Capital Goods",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE263A01024",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "company_name": "Bharti Airtel Ltd.",
+      "sector": "Telecommunication",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE397D01024",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "CIPLA",
+      "company_name": "Cipla Ltd.",
+      "sector": "Healthcare",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE059A01026",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "COALINDIA",
+      "company_name": "Coal India Ltd.",
+      "sector": "Oil Gas & Consumable Fuels",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE522F01014",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "DRREDDY",
+      "company_name": "Dr. Reddy's Laboratories Ltd.",
+      "sector": "Healthcare",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE089A01031",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "EICHERMOT",
+      "company_name": "Eicher Motors Ltd.",
+      "sector": "Automobile and Auto Components",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE066A01021",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "ETERNAL",
+      "company_name": "Eternal Ltd.",
+      "sector": "Consumer Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE758T01015",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "GRASIM",
+      "company_name": "Grasim Industries Ltd.",
+      "sector": "Construction Materials",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE047A01021",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "HCLTECH",
+      "company_name": "HCL Technologies Ltd.",
+      "sector": "Information Technology",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE860A01027",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "HDFCBANK",
+      "company_name": "HDFC Bank Ltd.",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE040A01034",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "HDFCLIFE",
+      "company_name": "HDFC Life Insurance Company Ltd.",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE795G01014",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "HINDALCO",
+      "company_name": "Hindalco Industries Ltd.",
+      "sector": "Metals & Mining",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE038A01020",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "HINDUNILVR",
+      "company_name": "Hindustan Unilever Ltd.",
+      "sector": "Fast Moving Consumer Goods",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE030A01027",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "ICICIBANK",
+      "company_name": "ICICI Bank Ltd.",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE090A01021",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "ITC",
+      "company_name": "ITC Ltd.",
+      "sector": "Fast Moving Consumer Goods",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE154A01025",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "INFY",
+      "company_name": "Infosys Ltd.",
+      "sector": "Information Technology",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE009A01021",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "INDIGO",
+      "company_name": "InterGlobe Aviation Ltd.",
+      "sector": "Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE646L01027",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "JSWSTEEL",
+      "company_name": "JSW Steel Ltd.",
+      "sector": "Metals & Mining",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE019A01038",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "JIOFIN",
+      "company_name": "Jio Financial Services Ltd.",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE758E01017",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "KOTAKBANK",
+      "company_name": "Kotak Mahindra Bank Ltd.",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE237A01036",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "LT",
+      "company_name": "Larsen & Toubro Ltd.",
+      "sector": "Construction",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE018A01030",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "M&M",
+      "company_name": "Mahindra & Mahindra Ltd.",
+      "sector": "Automobile and Auto Components",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE101A01026",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "MARUTI",
+      "company_name": "Maruti Suzuki India Ltd.",
+      "sector": "Automobile and Auto Components",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE585B01010",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "MAXHEALTH",
+      "company_name": "Max Healthcare Institute Ltd.",
+      "sector": "Healthcare",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE027H01010",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "NTPC",
+      "company_name": "NTPC Ltd.",
+      "sector": "Power",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE733E01010",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "NESTLEIND",
+      "company_name": "Nestle India Ltd.",
+      "sector": "Fast Moving Consumer Goods",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE239A01024",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "ONGC",
+      "company_name": "Oil & Natural Gas Corporation Ltd.",
+      "sector": "Oil Gas & Consumable Fuels",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE213A01029",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "POWERGRID",
+      "company_name": "Power Grid Corporation of India Ltd.",
+      "sector": "Power",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE752E01010",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "RELIANCE",
+      "company_name": "Reliance Industries Ltd.",
+      "sector": "Oil Gas & Consumable Fuels",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE002A01018",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "SBILIFE",
+      "company_name": "SBI Life Insurance Company Ltd.",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE123W01016",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "SHRIRAMFIN",
+      "company_name": "Shriram Finance Ltd.",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE721A01047",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "SBIN",
+      "company_name": "State Bank of India",
+      "sector": "Financial Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE062A01020",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "SUNPHARMA",
+      "company_name": "Sun Pharmaceutical Industries Ltd.",
+      "sector": "Healthcare",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE044A01036",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "TCS",
+      "company_name": "Tata Consultancy Services Ltd.",
+      "sector": "Information Technology",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE467B01029",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "TATACONSUM",
+      "company_name": "Tata Consumer Products Ltd.",
+      "sector": "Fast Moving Consumer Goods",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE192A01025",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "TMPV",
+      "company_name": "Tata Motors Passenger Vehicles Ltd.",
+      "sector": "Automobile and Auto Components",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE155A01022",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "TATASTEEL",
+      "company_name": "Tata Steel Ltd.",
+      "sector": "Metals & Mining",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE081A01020",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "TECHM",
+      "company_name": "Tech Mahindra Ltd.",
+      "sector": "Information Technology",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE669C01036",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "TITAN",
+      "company_name": "Titan Company Ltd.",
+      "sector": "Consumer Durables",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE280A01028",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "TRENT",
+      "company_name": "Trent Ltd.",
+      "sector": "Consumer Services",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE849A01020",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    },
+    {
+      "symbol": "ULTRACEMCO",
+      "company_name": "UltraTech Cement Ltd.",
+      "sector": "Construction Materials",
+      "index_name": "NIFTY 50",
+      "exchange": "NSE",
+      "isin": "INE481G01011",
+      "effective_from": "2026-12-11",
+      "effective_to": null
+    }
+  ]
+}
