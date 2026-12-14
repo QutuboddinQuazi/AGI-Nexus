@@ -173,6 +173,7 @@ class ModelGateway:
             preferred_model=preferred_model,
         )
         return {
+            "success": bool(result.get("success")),
             "task": task_type,
             "routing": decision,
             "result": result,

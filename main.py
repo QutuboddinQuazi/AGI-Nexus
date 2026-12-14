@@ -194,6 +194,13 @@ from app.routes.mcp_routes import build_mcp_routes
 mcp_manager = MCPManager()
 app.routes.extend(build_mcp_routes(mcp_manager))
 
+
+# AGI_NEXUS_PHASE2_AI_BRAIN
+from app.core.ai_brain import AIBrain
+from app.routes.brain_routes import build_brain_routes
+
+ai_brain = AIBrain(gateway, model_router, mcp_manager)
+app.routes.extend(build_brain_routes(ai_brain))
 # Keep the central model registry synchronized with every approved provider.
 def _sync_model_registry():
     for provider_name, provider_obj in gateway.providers.items():
@@ -214,7 +221,7 @@ _versioned_routes = []
 for _route in tuple(app.routes):
     if (
         isinstance(_route, Route)
-        and (_route.path == "/health" or _route.path.startswith("/ai/"))
+        and (_route.path == "/health" or _route.path.startswith("/ai/") or _route.path.startswith("/brain/"))
     ):
         _alias_path = "/api/v1" + _route.path
         if _alias_path not in _existing_paths:
