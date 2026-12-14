@@ -3,7 +3,6 @@ from app.core.provider_health import ProviderHealthMonitor
 
 
 class ModelGateway:
-
     def __init__(self):
         self.providers = {}
         self.health_monitor = ProviderHealthMonitor()
@@ -33,86 +32,75 @@ class ModelGateway:
 
     async def generate(self, provider_name, model, prompt):
         provider = self.providers.get(provider_name)
-
         if provider is None:
-            raise ValueError(
-                f"Provider not found: {provider_name}"
-            )
+            raise ValueError(f"Provider not found: {provider_name}")
+        if model not in provider.models():
+            raise ValueError(f"Model not available: {model}")
 
         try:
             result = await provider.generate(model, prompt)
             self.health_monitor.record_success(provider_name)
             return result
-
         except Exception as error:
-            self.health_monitor.record_failure(
-                provider_name, error
-            )
+            self.health_monitor.record_failure(provider_name, error)
             raise
 
     async def probe_provider(
-        self, provider_name,
-        prompt="AGI Nexus provider recovery probe"
+        self,
+        provider_name,
+        prompt="AGI Nexus provider recovery probe",
     ):
         provider = self.providers.get(provider_name)
-
         if provider is None:
             return {
                 "success": False,
-                "message": f"Provider not found: {provider_name}"
+                "message": f"Provider not found: {provider_name}",
             }
 
         models = provider.models()
-
         if not models:
-            return {
-                "success": False,
-                "message": "No models available"
-            }
+            return {"success": False, "message": "No models available"}
 
         try:
-            result = await self.generate(
-                provider_name, models[0], prompt
-            )
-
+            result = await provider.generate(models[0], prompt)
+            self.health_monitor.record_success(provider_name)
             return {
                 "success": True,
                 "provider": provider_name,
                 "message": "Provider recovery probe successful",
-                "response": result
+                "response": result,
             }
-
         except Exception as error:
+            self.health_monitor.record_failure(provider_name, error)
             return {
                 "success": False,
                 "provider": provider_name,
                 "message": "Provider recovery probe failed",
-                "error": str(error)
+                "error": str(error),
             }
 
     async def generate_with_fallback(
         self,
         prompt,
         preferred_provider=None,
-        required_capability=None
+        required_capability=None,
+        preferred_model=None,
     ):
         errors = []
         eligible = []
 
         for name, provider in self.providers.items():
-
+            models = provider.models()
             if required_capability is not None:
                 if required_capability not in provider.capabilities():
                     continue
-
-            if not provider.models():
+            if preferred_model and preferred_model not in models:
                 continue
-
+            if not models:
+                continue
             health = self.get_provider_health(name)
-
             if health["status"] == "unavailable":
                 continue
-
             eligible.append(name)
 
         if preferred_provider in eligible:
@@ -121,13 +109,14 @@ class ModelGateway:
 
         for name in eligible:
             provider = self.providers[name]
-            model = provider.models()[0]
-
+            models = provider.models()
+            model = (
+                preferred_model
+                if preferred_model and preferred_model in models
+                else models[0]
+            )
             try:
-                result = await self.generate(
-                    name, model, prompt
-                )
-
+                result = await self.generate(name, model, prompt)
                 return {
                     "success": True,
                     "provider": name,
@@ -136,47 +125,55 @@ class ModelGateway:
                     "fallback_used": (
                         name != preferred_provider
                         if preferred_provider else False
-                    )
+                    ),
                 }
-
             except Exception as error:
                 errors.append({
                     "provider": name,
-                    "error": str(error)
+                    "error": str(error),
                 })
 
         return {
             "success": False,
             "message": (
                 "No compatible healthy providers available"
-                if not eligible
-                else "All compatible providers failed"
+                if not eligible else "All compatible providers failed"
             ),
             "required_capability": required_capability,
-            "errors": errors
+            "errors": errors,
         }
 
     async def generate_for_task(
-        self, task_type, prompt, router
+        self,
+        task_type,
+        prompt,
+        router,
+        preferred_provider=None,
+        preferred_model=None,
     ):
-        decision = router.route(task_type, self)
+        decision = router.route(
+            task_type,
+            self,
+            preferred_provider=preferred_provider,
+            preferred_model=preferred_model,
+        )
 
         if decision["provider"] is None:
             return {
                 "success": False,
                 "task": task_type,
                 "message": "No suitable provider available",
-                "routing": decision
+                "routing": decision,
             }
 
         result = await self.generate_with_fallback(
             prompt,
             preferred_provider=decision["provider"],
-            required_capability=task_type
+            required_capability=task_type,
+            preferred_model=preferred_model,
         )
-
         return {
             "task": task_type,
             "routing": decision,
-            "result": result
+            "result": result,
         }
