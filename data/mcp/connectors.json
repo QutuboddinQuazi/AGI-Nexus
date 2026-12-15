@@ -1,0 +1,18 @@
+{
+  "agi_repository": {
+    "command": [
+      "/data/data/com.termux/files/usr/bin/python3.14",
+      "/data/data/com.termux/files/home/AGI-Nexus/app/mcp_servers/standalone_server.py",
+      "repository"
+    ],
+    "enabled": true
+  },
+  "agi_system": {
+    "command": [
+      "/data/data/com.termux/files/usr/bin/python3.14",
+      "/data/data/com.termux/files/home/AGI-Nexus/app/mcp_servers/standalone_server.py",
+      "system"
+    ],
+    "enabled": true
+  }
+}
