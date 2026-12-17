@@ -1,0 +1,22 @@
+=== KEY FILES ===
+FOUND main.py
+FOUND app/core/model_gateway.py
+FOUND app/core/model_router.py
+FOUND app/core/provider_health.py
+FOUND app/core/mcp_manager.py
+FOUND app/core/local_ai_manager.py
+FOUND app/core/model_registry.py
+FOUND app/routes/ai_routes.py
+FOUND app/routes/mcp_routes.py
+FOUND app/routes/market_routes.py
+
+=== TEST FILES ===
+tests/market_intelligence/test_data_quality.py
+tests/market_intelligence/test_market_api.py
+tests/market_intelligence/test_nifty50_data_collector.py
+tests/market_intelligence/test_sector_intelligence.py
+tests/test_ai_api_integration.py
+tests/test_gateway_routing.py
+tests/test_local_ai.py
+tests/test_local_ai_integration.py
+tests/test_mcp_gateway.py

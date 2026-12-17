@@ -1,0 +1,179 @@
+{
+  "project": "AGI Nexus",
+  "created_at": "2026-12-14T03:31:51.526778+00:00",
+  "batches": [
+    {
+      "id": 1,
+      "name": "Project Foundation",
+      "depends_on": [],
+      "script": "development_batches/batch_01.py"
+    },
+    {
+      "id": 2,
+      "name": "Point C Completion",
+      "depends_on": [
+        1
+      ],
+      "script": "development_batches/batch_02.py"
+    },
+    {
+      "id": 3,
+      "name": "Core Stabilization",
+      "depends_on": [
+        1,
+        2
+      ],
+      "script": "development_batches/batch_03.py"
+    },
+    {
+      "id": 4,
+      "name": "AI Gateway",
+      "depends_on": [
+        3
+      ],
+      "script": "development_batches/batch_04.py"
+    },
+    {
+      "id": 5,
+      "name": "Local AI",
+      "depends_on": [
+        3,
+        4
+      ],
+      "script": "development_batches/batch_05.py"
+    },
+    {
+      "id": 6,
+      "name": "MCP STDIO",
+      "depends_on": [
+        4
+      ],
+      "script": "development_batches/batch_06.py"
+    },
+    {
+      "id": 7,
+      "name": "MCP HTTP",
+      "depends_on": [
+        4,
+        6
+      ],
+      "script": "development_batches/batch_07.py"
+    },
+    {
+      "id": 8,
+      "name": "MCP Advanced",
+      "depends_on": [
+        6,
+        7
+      ],
+      "script": "development_batches/batch_08.py"
+    },
+    {
+      "id": 9,
+      "name": "MCP Security",
+      "depends_on": [
+        6,
+        7,
+        8
+      ],
+      "script": "development_batches/batch_09.py"
+    },
+    {
+      "id": 10,
+      "name": "MCP-AI Integration",
+      "depends_on": [
+        4,
+        5,
+        9
+      ],
+      "script": "development_batches/batch_10.py"
+    },
+    {
+      "id": 11,
+      "name": "Repository Intelligence",
+      "depends_on": [
+        3,
+        9
+      ],
+      "script": "development_batches/batch_11.py"
+    },
+    {
+      "id": 12,
+      "name": "Autonomous Development",
+      "depends_on": [
+        10,
+        11
+      ],
+      "script": "development_batches/batch_12.py"
+    },
+    {
+      "id": 13,
+      "name": "Point B Data",
+      "depends_on": [
+        2,
+        3
+      ],
+      "script": "development_batches/batch_13.py"
+    },
+    {
+      "id": 14,
+      "name": "Market Intelligence",
+      "depends_on": [
+        13
+      ],
+      "script": "development_batches/batch_14.py"
+    },
+    {
+      "id": 15,
+      "name": "Strategy Engine",
+      "depends_on": [
+        14
+      ],
+      "script": "development_batches/batch_15.py"
+    },
+    {
+      "id": 16,
+      "name": "AI Learning & Risk",
+      "depends_on": [
+        15
+      ],
+      "script": "development_batches/batch_16.py"
+    },
+    {
+      "id": 17,
+      "name": "Broker Foundation",
+      "depends_on": [
+        16
+      ],
+      "script": "development_batches/batch_17.py"
+    },
+    {
+      "id": 18,
+      "name": "Dashboard",
+      "depends_on": [
+        10,
+        14,
+        16
+      ],
+      "script": "development_batches/batch_18.py"
+    },
+    {
+      "id": 19,
+      "name": "Platform Integration",
+      "depends_on": [
+        12,
+        17,
+        18
+      ],
+      "script": "development_batches/batch_19.py"
+    },
+    {
+      "id": 20,
+      "name": "Final Validation",
+      "depends_on": [
+        19
+      ],
+      "script": "development_batches/batch_20.py"
+    }
+  ]
+}

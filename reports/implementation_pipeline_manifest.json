@@ -1,0 +1,182 @@
+{
+  "project": "AGI Nexus",
+  "created_at": "2026-12-14T09:04:42.663222+05:30",
+  "total_batches": 20,
+  "execution_mode": "SAFE_PREPARATION_ONLY",
+  "source_modification": false,
+  "batches": [
+    {
+      "id": 1,
+      "name": "Project Foundation",
+      "dependencies": [],
+      "specification": "development_batches/01_project_foundation/batch_spec.json"
+    },
+    {
+      "id": 2,
+      "name": "Point C Completion",
+      "dependencies": [
+        1
+      ],
+      "specification": "development_batches/02_point_c_completion/batch_spec.json"
+    },
+    {
+      "id": 3,
+      "name": "Core Stabilization",
+      "dependencies": [
+        1,
+        2
+      ],
+      "specification": "development_batches/03_core_stabilization/batch_spec.json"
+    },
+    {
+      "id": 4,
+      "name": "AI Gateway",
+      "dependencies": [
+        3
+      ],
+      "specification": "development_batches/04_ai_gateway/batch_spec.json"
+    },
+    {
+      "id": 5,
+      "name": "Local AI",
+      "dependencies": [
+        3,
+        4
+      ],
+      "specification": "development_batches/05_local_ai/batch_spec.json"
+    },
+    {
+      "id": 6,
+      "name": "MCP STDIO",
+      "dependencies": [
+        4
+      ],
+      "specification": "development_batches/06_mcp_stdio/batch_spec.json"
+    },
+    {
+      "id": 7,
+      "name": "MCP HTTP",
+      "dependencies": [
+        4,
+        6
+      ],
+      "specification": "development_batches/07_mcp_http/batch_spec.json"
+    },
+    {
+      "id": 8,
+      "name": "MCP Advanced",
+      "dependencies": [
+        6,
+        7
+      ],
+      "specification": "development_batches/08_mcp_advanced/batch_spec.json"
+    },
+    {
+      "id": 9,
+      "name": "MCP Security",
+      "dependencies": [
+        6,
+        7,
+        8
+      ],
+      "specification": "development_batches/09_mcp_security/batch_spec.json"
+    },
+    {
+      "id": 10,
+      "name": "MCP-AI Integration",
+      "dependencies": [
+        4,
+        5,
+        9
+      ],
+      "specification": "development_batches/10_mcp_ai_integration/batch_spec.json"
+    },
+    {
+      "id": 11,
+      "name": "Repository Intelligence",
+      "dependencies": [
+        3,
+        9
+      ],
+      "specification": "development_batches/11_repository_intelligence/batch_spec.json"
+    },
+    {
+      "id": 12,
+      "name": "Autonomous Development",
+      "dependencies": [
+        10,
+        11
+      ],
+      "specification": "development_batches/12_autonomous_development/batch_spec.json"
+    },
+    {
+      "id": 13,
+      "name": "Point B Data",
+      "dependencies": [
+        2,
+        3
+      ],
+      "specification": "development_batches/13_point_b_data/batch_spec.json"
+    },
+    {
+      "id": 14,
+      "name": "Market Intelligence",
+      "dependencies": [
+        13
+      ],
+      "specification": "development_batches/14_market_intelligence/batch_spec.json"
+    },
+    {
+      "id": 15,
+      "name": "Strategy Engine",
+      "dependencies": [
+        14
+      ],
+      "specification": "development_batches/15_strategy_engine/batch_spec.json"
+    },
+    {
+      "id": 16,
+      "name": "AI Learning & Risk",
+      "dependencies": [
+        15
+      ],
+      "specification": "development_batches/16_ai_learning_&_risk/batch_spec.json"
+    },
+    {
+      "id": 17,
+      "name": "Broker Foundation",
+      "dependencies": [
+        16
+      ],
+      "specification": "development_batches/17_broker_foundation/batch_spec.json"
+    },
+    {
+      "id": 18,
+      "name": "Dashboard",
+      "dependencies": [
+        10,
+        14,
+        16
+      ],
+      "specification": "development_batches/18_dashboard/batch_spec.json"
+    },
+    {
+      "id": 19,
+      "name": "Platform Integration",
+      "dependencies": [
+        12,
+        17,
+        18
+      ],
+      "specification": "development_batches/19_platform_integration/batch_spec.json"
+    },
+    {
+      "id": 20,
+      "name": "Final Validation",
+      "dependencies": [
+        19
+      ],
+      "specification": "development_batches/20_final_validation/batch_spec.json"
+    }
+  ]
+}

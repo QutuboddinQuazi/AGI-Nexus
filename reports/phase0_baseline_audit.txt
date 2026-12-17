@@ -1,0 +1,131 @@
+AGI NEXUS — PHASE 0 BASELINE AUDIT
+Generated: 2026-12-14T07:59:35.285668+05:30
+Project: /data/data/com.termux/files/home/AGI-Nexus
+Python: 3.14.10 (main, Dec  1 2026, 14:23:13) [Clang 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d
+Platform: android
+
+=== GIT STATUS ===
+Branch: master
+Working tree:
+M app/core/model_gateway.py
+ M app/core/model_router.py
+ M app/core/provider_health.py
+ M main.py
+?? app/core/local_ai_manager.py
+?? app/core/mcp_manager.py
+?? app/core/model_registry.py
+?? app/providers/local_ai.py
+?? app/routes/ai_routes.py
+?? app/routes/mcp_routes.py
+?? backups/
+?? main.py.batch_backup
+?? tests/test_ai_api_integration.py
+?? tests/test_gateway_routing.py
+?? tests/test_local_ai.py
+?? tests/test_local_ai_integration.py
+?? tests/test_mcp_gateway.py
+Origin: not configured
+
+=== PROJECT INVENTORY ===
+File count (excluding environments): 53
+.gitignore
+app/__init__.py
+app/core/__init__.py
+app/core/local_ai_manager.py
+app/core/mcp_manager.py
+app/core/model_gateway.py
+app/core/model_gateway.py.backup
+app/core/model_registry.py
+app/core/model_router.py
+app/core/provider_health.py
+app/market_intelligence/__init__.py
+app/market_intelligence/data_quality.py
+app/market_intelligence/data_quality.py.backup
+app/market_intelligence/market_data.py
+app/market_intelligence/nifty50_data_collector.py
+app/market_intelligence/nifty50_importer.py
+app/market_intelligence/nse_mcp_client.py
+app/market_intelligence/sector_intelligence.py
+app/market_intelligence/universe.py
+app/market_intelligence/universe_storage.py
+app/providers/__init__.py
+app/providers/base.py
+app/providers/failing_provider.py
+app/providers/local_ai.py
+app/providers/mock_provider.py
+app/providers/openai_compatible.py
+app/providers/openai_compatible.py.backup
+app/routes/__init__.py
+app/routes/ai_routes.py
+app/routes/market_routes.py
+app/routes/mcp_routes.py
+backups/mcp_master_gateway_batch/main.py
+backups/point_a_core_batch/app__core__local_ai_manager.py
+backups/point_a_core_batch/app__core__model_gateway.py
+backups/point_a_core_batch/app__core__model_registry.py
+backups/point_a_core_batch/app__core__model_router.py
+backups/point_a_core_batch/app__core__provider_health.py
+data/market_intelligence/nifty50_constituents.csv
+data/market_intelligence/universe.json
+data/market_intelligence/write_test.txt
+main.py
+main.py.backup_market_integration
+main.py.batch_backup
+main.pyo
+tests/market_intelligence/test_data_quality.py
+tests/market_intelligence/test_market_api.py
+tests/market_intelligence/test_nifty50_data_collector.py
+tests/market_intelligence/test_sector_intelligence.py
+tests/test_ai_api_integration.py
+tests/test_gateway_routing.py
+tests/test_local_ai.py
+tests/test_local_ai_integration.py
+tests/test_mcp_gateway.py
+
+=== IMPORTANT PROJECT FILES ===
+main.py: PRESENT
+requirements.txt: MISSING
+pyproject.toml: MISSING
+setup.py: MISSING
+Pipfile: MISSING
+.gitignore: PRESENT
+README.md: MISSING
+
+=== PYTHON DEPENDENCY CHECK ===
+starlette: AVAILABLE
+uvicorn: AVAILABLE
+pytest: MISSING
+httpx: MISSING
+pydantic: MISSING
+fastapi: MISSING
+anyio: AVAILABLE
+requests: MISSING
+dotenv: MISSING
+
+=== TEST INVENTORY (NOT EXECUTED) ===
+Test files found: 9
+tests/market_intelligence/test_data_quality.py | test functions: 6 | test classes: 0
+tests/market_intelligence/test_market_api.py | test functions: 2 | test classes: 0
+tests/market_intelligence/test_nifty50_data_collector.py | test functions: 15 | test classes: 1
+tests/market_intelligence/test_sector_intelligence.py | test functions: 9 | test classes: 0
+tests/test_ai_api_integration.py | test functions: 7 | test classes: 0
+tests/test_gateway_routing.py | test functions: 0 | test classes: 0
+tests/test_local_ai.py | test functions: 10 | test classes: 0
+tests/test_local_ai_integration.py | test functions: 6 | test classes: 0
+tests/test_mcp_gateway.py | test functions: 0 | test classes: 0
+IMPORTANT: No tests were run by this audit.
+
+=== CORE MODULE CHECK ===
+app/core/model_gateway.py: PRESENT
+app/core/model_router.py: PRESENT
+app/core/provider_health.py: PRESENT
+app/core/model_registry.py: PRESENT
+app/core/local_ai_manager.py: PRESENT
+app/core/mcp_manager.py: PRESENT
+app/routes/ai_routes.py: PRESENT
+app/routes/mcp_routes.py: PRESENT
+app/routes/market_routes.py: PRESENT
+app/market/sector_intelligence.py: MISSING
+scripts/master_runner.py: MISSING
+autonomous_dev/: MISSING
+

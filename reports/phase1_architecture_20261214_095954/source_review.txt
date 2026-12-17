@@ -1,0 +1,992 @@
+=== DIRECTORY STRUCTURE ===
+app
+app/__pycache__
+app/core
+app/core/__pycache__
+app/market_intelligence
+app/market_intelligence/__pycache__
+app/providers
+app/providers/__pycache__
+app/routes
+app/routes/__pycache__
+tests
+tests/__pycache__
+tests/market_intelligence
+tests/market_intelligence/__pycache__
+
+=== CONFIGURATION / DEPENDENCY FILES ===
+
+=== APPLICATION ENTRYPOINT ===
+from starlette.applications import Starlette
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+from app.core.model_gateway import ModelGateway
+from app.core.model_router import ModelRouter
+from app.providers.openai_compatible import provider_from_environment
+from app.routes.market_routes import (
+    market_health,
+    market_universe,
+    market_sectors,
+    market_sector_analysis,
+    market_collect,
+)
+
+gateway = ModelGateway()
+model_router = ModelRouter()
+
+# Register a real provider only when valid environment configuration exists.
+real_provider = provider_from_environment()
+if real_provider is not None:
+    gateway.register_provider(real_provider)
+
+
+async def home(request):
+    return JSONResponse({
+        "project": "AGI Nexus",
+        "status": "online",
+        "message": "AGI Nexus Backend is running!",
+    })
+
+
+async def health(request):
+    return JSONResponse({
+        "status": "healthy",
+        "backend": "Starlette",
+        "version": "Phase 1",
+    })
+
+
+async def ai_providers(request):
+    _sync_model_registry()
+    names = gateway.list_providers()
+    real_names = [name for name in names if name != "mock"]
+    return JSONResponse({
+        "providers": names,
+        "models": gateway.list_models(),
+        "health": gateway.get_all_provider_health(),
+        "registry_models": model_registry.list_models(),
+        "real_provider_configured": bool(real_names),
+        "mock_mode": "mock" in names,
+        "provider_count": len(names),
+    })
+
+
+async def ai_generate(request):
+    try:
+        body = await request.json()
+        if not isinstance(body, dict):
+            return JSONResponse(
+                {"success": False, "error": "JSON object required"},
+                status_code=400,
+            )
+
+        prompt = body.get("prompt")
+        provider = body.get("provider")
+        model = body.get("model")
+        task = body.get("task")
+
+        if not isinstance(prompt, str) or not prompt.strip():
+            return JSONResponse(
+                {"success": False, "error": "A non-empty prompt is required"},
+                status_code=400,
+            )
+
+        _sync_model_registry()
+
+        # Explicit provider/model selection.
+        if provider is not None or model is not None:
+            if not isinstance(provider, str) or not provider.strip():
+                raise ValueError("A valid provider is required with model selection")
+            if not isinstance(model, str) or not model.strip():
+                raise ValueError("A valid model is required with provider selection")
+
+            selected = gateway.providers.get(provider)
+            if selected is None:
+                raise ValueError(f"Provider not found: {provider}")
+            if model not in selected.models():
+                raise ValueError(f"Model is not available from provider: {provider}")
+
+            if model_registry.get(provider, model) is None:
+                model_registry.register(provider, model, selected.capabilities())
+
+            result = await gateway.generate(provider, model, prompt)
+            return JSONResponse({
+                "success": True,
+                "provider": provider,
+                "model": model,
+                "result": result,
+                "selection": "explicit",
+            })
+
+        # Capability/task-based routing.
+        if task is not None:
+            if not isinstance(task, str) or not task.strip():
+                raise ValueError("Task must be a non-empty string")
+
+            decision = model_router.route(task, gateway)
+            if decision.get("provider") is None:
+                return JSONResponse({
+                    "success": False,
+                    "task": task,
+                    "message": "No suitable provider available",
+                    "routing": decision,
+                }, status_code=503)
+
+            routed = await gateway.generate_for_task(task, prompt, model_router)
+            nested = routed.get("result", {})
+            success = bool(nested.get("success"))
+            return JSONResponse({
+                "success": success,
+                "task": task,
+                "provider": nested.get("provider"),
+                "model": nested.get("model"),
+                "routing": routed.get("routing", decision),
+                "result": nested,
+            }, status_code=200 if success else 503)
+
+        # General-purpose fallback routing.
+        result = await gateway.generate_with_fallback(prompt)
+        return JSONResponse(
+            result,
+            status_code=200 if result.get("success") else 503,
+        )
+
+    except ValueError as exc:
+        return JSONResponse(
+            {"success": False, "error": str(exc)}, status_code=400
+        )
+    except Exception as exc:
+        return JSONResponse(
+            {"success": False, "error": str(exc)}, status_code=502
+        )
+
+
+routes = [
+    Route("/", home),
+    Route("/health", health),
+    Route("/ai/providers", ai_providers),
+    Route("/ai/generate", ai_generate, methods=["POST"]),
+    Route("/market/health", market_health),
+    Route("/market/universe", market_universe),
+    Route("/market/sectors", market_sectors),
+    Route("/market/sectors/analysis", market_sector_analysis, methods=["POST"]),
+    Route("/market/collect", market_collect, methods=["POST"]),
+]
+
+app = Starlette(debug=True, routes=routes)
+
+
+# AGI_NEXUS_LOCAL_AI_API_INTEGRATION
+from app.core.model_registry import ModelRegistry
+from app.core.local_ai_manager import LocalAIManager
+from app.routes.ai_routes import build_ai_routes
+
+model_registry = ModelRegistry()
+local_ai_manager = LocalAIManager(gateway, model_registry)
+
+# Optional explicit local provider configuration; no server contacted here.
+import os as _agi_os
+_local_url = _agi_os.environ.get("AGI_NEXUS_LOCAL_AI_BASE_URL")
+_local_models = [
+    x.strip() for x in
+    _agi_os.environ.get("AGI_NEXUS_LOCAL_AI_MODELS", "").split(",")
+    if x.strip()
+]
+if _local_url:
+    from app.providers.local_ai import LocalAIProvider
+    local_ai_manager.attach(LocalAIProvider(_local_url, _local_models))
+
+app.routes.extend(build_ai_routes(local_ai_manager, model_registry))
+from app.core.mcp_manager import MCPManager
+from app.routes.mcp_routes import build_mcp_routes
+
+mcp_manager = MCPManager()
+app.routes.extend(build_mcp_routes(mcp_manager))
+
+# Keep the central model registry synchronized with every approved provider.
+def _sync_model_registry():
+    for provider_name, provider_obj in gateway.providers.items():
+        for model_name in provider_obj.models():
+            if model_registry.get(provider_name, model_name) is None:
+                model_registry.register(
+                    provider_name, model_name, provider_obj.capabilities()
+                )
+
+_sync_model_registry()
+
+=== ROUTE FILES ===
+----- app/routes/__init__.py -----
+----- app/routes/ai_routes.py -----
+from starlette.responses import JSONResponse
+from app.providers.local_ai import LocalAIProvider
+
+
+def build_ai_routes(manager, registry):
+    from starlette.routing import Route
+
+    async def local_status(request):
+        return JSONResponse(manager.status())
+
+    async def model_list(request):
+        return JSONResponse({"models": registry.list_models()})
+
+    async def local_connect(request):
+        try:
+            data = await request.json()
+            base_url = data.get("base_url", "http://127.0.0.1:11434/v1")
+            models = data.get("models", [])
+            if not isinstance(models, list) or not all(
+                isinstance(x, str) and x.strip() for x in models
+            ):
+                return JSONResponse(
+                    {"error": "models must be a list of non-empty strings"},
+                    status_code=400
+                )
+
+            provider = LocalAIProvider(base_url, models)
+            result = manager.attach(provider)
+            return JSONResponse(result)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        except PermissionError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=403)
+        except Exception as exc:
+            return JSONResponse(
+                {"error": str(exc)}, status_code=500
+            )
+
+    async def local_discover(request):
+        try:
+            models = await manager.discover()
+            return JSONResponse({
+                "provider": "local-ai",
+                "models": models,
+                "count": len(models)
+            })
+        except RuntimeError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=409)
+        except Exception as exc:
+            return JSONResponse({"error": str(exc)}, status_code=502)
+
+    return [
+        Route("/ai/local/status", local_status, methods=["GET"]),
+        Route("/ai/models", model_list, methods=["GET"]),
+        Route("/ai/local/connect", local_connect, methods=["POST"]),
+        Route("/ai/local/discover", local_discover, methods=["POST"]),
+    ]
+----- app/routes/market_routes.py -----
+import asyncio
+from dataclasses import asdict
+from datetime import datetime
+
+from starlette.responses import JSONResponse
+
+from app.market_intelligence.market_data import MarketSnapshot
+from app.market_intelligence.sector_intelligence import SectorIntelligenceEngine
+from app.market_intelligence.universe_storage import UniverseStorage
+from app.market_intelligence.nifty50_data_collector import NIFTY50DataCollector
+
+
+async def market_health(request):
+    return JSONResponse({
+        "module": "Market Intelligence",
+        "status": "ready",
+        "data_source": "not_connected",
+        "trading_enabled": False
+    })
+
+
+async def market_universe(request):
+    try:
+        registry = UniverseStorage().load()
+        constituents = registry.get_constituents("NIFTY 50")
+        sectors = registry.get_sectors("NIFTY 50")
+
+        return JSONResponse({
+            "status": "success",
+            "index": "NIFTY 50",
+            "total_constituents": len(constituents),
+            "total_sectors": len(sectors),
+            "constituents": [
+                {
+                    "symbol": item.symbol,
+                    "company_name": item.company_name,
+                    "sector": item.sector,
+                    "exchange": item.exchange
+                }
+                for item in constituents
+            ]
+        })
+
+    except Exception:
+        return JSONResponse({
+            "status": "error",
+            "message": "Unable to load market universe"
+        }, status_code=500)
+
+
+async def market_sectors(request):
+    try:
+        registry = UniverseStorage().load()
+        sectors = registry.get_sectors("NIFTY 50")
+        sector_data = []
+
+        for sector in sectors:
+            stocks = registry.get_by_sector(sector, "NIFTY 50")
+            sector_data.append({
+                "sector": sector,
+                "stock_count": len(stocks),
+                "stocks": [item.symbol for item in stocks]
+            })
+
+        return JSONResponse({
+            "status": "success",
+            "index": "NIFTY 50",
+            "total_sectors": len(sector_data),
+            "sectors": sector_data
+        })
+
+    except Exception:
+        return JSONResponse({
+            "status": "error",
+            "message": "Unable to load sector information"
+        }, status_code=500)
+
+
+async def market_sector_analysis(request):
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse({
+            "status": "error",
+            "message": "Invalid JSON request body"
+        }, status_code=400)
+
+    if not isinstance(payload, dict):
+        return JSONResponse({
+            "status": "error",
+            "message": "Request body must be a JSON object"
+        }, status_code=400)
+
+    snapshots_data = payload.get("snapshots")
+
+    if not isinstance(snapshots_data, list):
+        return JSONResponse({
+            "status": "error",
+            "message": "'snapshots' must be a list"
+        }, status_code=400)
+
+    snapshots = []
+
+    for item in snapshots_data:
+        if not isinstance(item, dict):
+            return JSONResponse({
+                "status": "error",
+                "message": "Every snapshot must be a JSON object"
+            }, status_code=400)
+
+        if not all(key in item for key in ("symbol", "timestamp", "last_price")):
+            return JSONResponse({
+                "status": "error",
+                "message": "Each snapshot requires symbol, timestamp and last_price"
+            }, status_code=400)
+
+        timestamp_value = item["timestamp"]
+
+        if not isinstance(timestamp_value, str):
+            return JSONResponse({
+                "status": "error",
+                "message": "Timestamp must be an ISO-8601 string"
+            }, status_code=400)
+
+        try:
+            timestamp = datetime.fromisoformat(
+                timestamp_value.replace("Z", "+00:00")
+            )
+        except ValueError:
+            return JSONResponse({
+                "status": "error",
+                "message": "Invalid ISO-8601 timestamp"
+            }, status_code=400)
+
+        if timestamp.tzinfo is None:
+            return JSONResponse({
+                "status": "error",
+                "message": "Timestamp must include a timezone"
+            }, status_code=400)
+
+        snapshot_data = dict(item)
+        snapshot_data["timestamp"] = timestamp
+
+        try:
+            snapshots.append(MarketSnapshot(**snapshot_data))
+        except (TypeError, ValueError):
+            return JSONResponse({
+                "status": "error",
+                "message": "Invalid snapshot fields"
+            }, status_code=400)
+
+    try:
+        registry = UniverseStorage().load()
+        engine = SectorIntelligenceEngine(registry)
+        result = engine.analyze(snapshots)
+
+        analysis = dict(result)
+
+        for field in ("top_sectors", "worst_sectors", "all_sectors"):
+            analysis[field] = [
+                asdict(sector) for sector in result[field]
+            ]
+
+        return JSONResponse({
+            "status": "success",
+            "analysis": analysis,
+            "data_mode": "supplied_snapshots",
+            "live_data_connected": False,
+            "trading_enabled": False
+        })
+
+    except Exception:
+        return JSONResponse({
+            "status": "error",
+            "message": "Unable to process sector analysis request"
+        }, status_code=500)
+
+
+
+async def market_collect(request):
+    try:
+        collector = NIFTY50DataCollector()
+        collection = await asyncio.to_thread(collector.collect)
+
+        snapshots = collection["snapshots"]
+        registry = UniverseStorage().load()
+        engine = SectorIntelligenceEngine(registry)
+        result = engine.analyze(snapshots)
+
+        analysis = dict(result)
+        for field in ("top_sectors", "worst_sectors", "all_sectors"):
+            analysis[field] = [
+                asdict(sector) for sector in result[field]
+            ]
+
+        serialized_snapshots = []
+        for snapshot in snapshots:
+            item = asdict(snapshot)
+            item["timestamp"] = snapshot.timestamp.isoformat()
+            serialized_snapshots.append(item)
+
+        return JSONResponse({
+            "status": "success",
+            "source": collection["source"],
+            "index_name": collection["index_name"],
+            "total_symbols": collection["total_symbols"],
+            "successful_quotes": collection["successful_quotes"],
+            "failed_quotes": collection["failed_quotes"],
+            "data_mode_counts": collection["data_mode_counts"],
+            "quality_counts": collection["quality_counts"],
+            "quality_reports": collection["quality_reports"],
+            "failures": collection["failures"],
+            "snapshots": serialized_snapshots,
+            "analysis": analysis,
+            "data_source_connected": collection["successful_quotes"] > 0,
+            "live_data_connected": (
+                collection["data_mode_counts"]["live"] > 0
+            ),
+            "trading_enabled": False,
+        })
+
+    except Exception as exc:
+        return JSONResponse({
+            "status": "error",
+            "message": "Market data collection or analysis failed",
+            "error": str(exc),
+            "trading_enabled": False,
+        }, status_code=502)
+----- app/routes/mcp_routes.py -----
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+
+def build_mcp_routes(manager):
+    async def status(request):
+        return JSONResponse(manager.status())
+
+    async def register(request):
+        try:
+            body = await request.json()
+            result = manager.register(
+                body.get("name"),
+                body.get("command"),
+                body.get("enabled", True),
+            )
+            return JSONResponse({"success": True, "connector": result}, 201)
+        except PermissionError as error:
+            return JSONResponse({"success": False, "error": str(error)}, 403)
+        except (ValueError, TypeError) as error:
+            return JSONResponse({"success": False, "error": str(error)}, 400)
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 500)
+
+    async def connect(request):
+        try:
+            body = await request.json()
+            name = body.get("name")
+            result = await manager.connect(name)
+            return JSONResponse({"success": True, "result": result})
+        except PermissionError as error:
+            return JSONResponse({"success": False, "error": str(error)}, 403)
+        except ValueError as error:
+            return JSONResponse({"success": False, "error": str(error)}, 404)
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 502)
+
+    async def tools_list(request):
+        try:
+            body = await request.json()
+            result = await manager.list_tools(body.get("name"))
+            return JSONResponse({"success": True, "tools": result})
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 502)
+
+    async def tools_call(request):
+        try:
+            body = await request.json()
+            result = await manager.call_tool(
+                body.get("name"),
+                body.get("tool"),
+                body.get("arguments", {}),
+            )
+            return JSONResponse({"success": True, "result": result})
+        except PermissionError as error:
+            return JSONResponse({"success": False, "error": str(error)}, 403)
+        except ValueError as error:
+            return JSONResponse({"success": False, "error": str(error)}, 400)
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 502)
+
+    async def disconnect(request):
+        try:
+            body = await request.json()
+            result = await manager.disconnect(body.get("name"))
+            return JSONResponse({"success": True, "result": result})
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 500)
+
+    async def remove(request):
+        name = request.path_params["name"]
+        try:
+            removed = await manager.remove(name)
+            return JSONResponse({"success": True, "removed": removed})
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 500)
+
+    return [
+        Route("/mcp/status", status, methods=["GET"]),
+        Route("/mcp/connectors/register", register, methods=["POST"]),
+        Route("/mcp/connectors/connect", connect, methods=["POST"]),
+        Route("/mcp/tools/list", tools_list, methods=["POST"]),
+        Route("/mcp/tools/call", tools_call, methods=["POST"]),
+        Route("/mcp/connectors/disconnect", disconnect, methods=["POST"]),
+        Route("/mcp/connectors/{name:str}", remove, methods=["DELETE"]),
+    ]
+
+=== CORE MODULE HEADERS ===
+----- app/core/__init__.py -----
+----- app/core/local_ai_manager.py -----
+class LocalAIManager:
+    """Connects the local provider, model registry and central gateway."""
+
+    def __init__(self, gateway, registry):
+        self.gateway = gateway
+        self.registry = registry
+        self.provider = None
+
+    def attach(self, provider):
+        if not provider.free_policy_allowed():
+            raise PermissionError(
+                "Local provider policy rejected registration"
+            )
+        self.gateway.register_provider(provider)
+        self.provider = provider
+        self.registry.sync_provider(provider)
+        return {
+            "provider": provider.name,
+            "models": provider.models(),
+            "registered": True,
+        }
+
+    async def discover(self):
+        if self.provider is None:
+            raise RuntimeError("No local provider attached")
+        models = await self.provider.discover_models()
+        self.registry.sync_provider(self.provider)
+        return models
+
+    def status(self):
+        return {
+            "connected": self.provider is not None,
+            "provider": self.provider.name if self.provider else None,
+            "models": self.provider.models() if self.provider else [],
+            "health": (
+                self.gateway.get_provider_health(self.provider.name)
+                if self.provider else None
+            ),
+        }
+----- app/core/mcp_manager.py -----
+import asyncio
+import json
+import os
+import shutil
+from pathlib import Path
+
+
+class MCPError(RuntimeError):
+    pass
+
+
+class MCPManager:
+    """MCP stdio client with explicit executable allowlisting."""
+
+    def __init__(self, allowed_executables=None, store_path=None, timeout=15):
+        configured = allowed_executables
+        if configured is None:
+            configured = [
+                item.strip()
+                for item in os.environ.get(
+                    "AGI_NEXUS_MCP_ALLOWED_COMMANDS", ""
+                ).split(",")
+                if item.strip()
+            ]
+
+        self.allowed = {
+            os.path.realpath(shutil.which(item) or item)
+            for item in configured
+        }
+        self.timeout = timeout
+        self.store_path = Path(
+            store_path or "data/mcp/connectors.json"
+        )
+        self.connectors = {}
+        self.processes = {}
+        self.tools = {}
+        self._request_id = 0
+        self._locks = {}
+        self._load()
+
+    def _load(self):
+        if not self.store_path.exists():
+            return
+        try:
+            data = json.loads(self.store_path.read_text())
+            if isinstance(data, dict):
+                for name, item in data.items():
+                    if (
+                        isinstance(name, str)
+                        and isinstance(item, dict)
+                        and isinstance(item.get("command"), list)
+                    ):
+                        self.connectors[name] = {
+                            "command": item["command"],
+                            "enabled": bool(item.get("enabled", True)),
+                        }
+        except (OSError, ValueError):
+            self.connectors = {}
+
+    def _save(self):
+        self.store_path.parent.mkdir(parents=True, exist_ok=True)
+        temp = self.store_path.with_suffix(".tmp")
+        temp.write_text(json.dumps(self.connectors, indent=2))
+        temp.replace(self.store_path)
+
+    def _validate_command(self, command):
+        if not isinstance(command, list) or not command:
+            raise ValueError("command must be a non-empty argument list")
+        if any(not isinstance(x, str) or not x for x in command):
+            raise ValueError("Every command argument must be a non-empty string")
+        if any("\x00" in x for x in command):
+            raise ValueError("NUL bytes are not allowed")
+
+        executable = os.path.realpath(shutil.which(command[0]) or command[0])
+        if executable not in self.allowed:
+            raise PermissionError(
+                "Executable is not in AGI Nexus MCP allowlist"
+            )
+        return [executable, *command[1:]]
+
+    def register(self, name, command, enabled=True):
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Connector name is required")
+        if len(name) > 80 or any(c in name for c in "/\\"):
+            raise ValueError("Invalid connector name")
+        validated = self._validate_command(command)
+        self.connectors[name] = {
+            "command": validated,
+            "enabled": bool(enabled),
+        }
+        self._save()
+        return self.status(name)
+
+    async def _send(self, name, message):
+        process = self.processes.get(name)
+        if process is None or process.returncode is not None:
+            raise MCPError("Connector process is not running")
+        if process.stdin is None or process.stdout is None:
+            raise MCPError("MCP stdio pipes are unavailable")
+
+----- app/core/model_gateway.py -----
+from app.providers.base import BaseProvider
+from app.core.provider_health import ProviderHealthMonitor
+
+
+class ModelGateway:
+    def __init__(self):
+        self.providers = {}
+        self.health_monitor = ProviderHealthMonitor()
+
+    def register_provider(self, provider: BaseProvider):
+        if not provider.free_policy_allowed():
+            raise PermissionError(
+                f"Provider blocked by AGI Nexus Free-Only policy: {provider.name}"
+            )
+        self.providers[provider.name] = provider
+        self.health_monitor.register(provider.name)
+
+    def list_providers(self):
+        return list(self.providers.keys())
+
+    def list_models(self):
+        return {
+            name: provider.models()
+            for name, provider in self.providers.items()
+        }
+
+    def get_provider_health(self, provider_name):
+        return self.health_monitor.get_status(provider_name)
+
+    def get_all_provider_health(self):
+        return self.health_monitor.get_all_status()
+
+    async def generate(self, provider_name, model, prompt):
+        provider = self.providers.get(provider_name)
+        if provider is None:
+            raise ValueError(f"Provider not found: {provider_name}")
+        if model not in provider.models():
+            raise ValueError(f"Model not available: {model}")
+
+        try:
+            result = await provider.generate(model, prompt)
+            self.health_monitor.record_success(provider_name)
+            return result
+        except Exception as error:
+            self.health_monitor.record_failure(provider_name, error)
+            raise
+
+    async def probe_provider(
+        self,
+        provider_name,
+        prompt="AGI Nexus provider recovery probe",
+    ):
+        provider = self.providers.get(provider_name)
+        if provider is None:
+            return {
+                "success": False,
+                "message": f"Provider not found: {provider_name}",
+            }
+
+        models = provider.models()
+        if not models:
+            return {"success": False, "message": "No models available"}
+
+        try:
+            result = await provider.generate(models[0], prompt)
+            self.health_monitor.record_success(provider_name)
+            return {
+                "success": True,
+                "provider": provider_name,
+                "message": "Provider recovery probe successful",
+                "response": result,
+            }
+        except Exception as error:
+            self.health_monitor.record_failure(provider_name, error)
+            return {
+                "success": False,
+                "provider": provider_name,
+                "message": "Provider recovery probe failed",
+                "error": str(error),
+            }
+
+    async def generate_with_fallback(
+        self,
+        prompt,
+        preferred_provider=None,
+        required_capability=None,
+        preferred_model=None,
+    ):
+        errors = []
+        eligible = []
+
+        for name, provider in self.providers.items():
+            models = provider.models()
+            if required_capability is not None:
+                if required_capability not in provider.capabilities():
+                    continue
+            if preferred_model and preferred_model not in models:
+                continue
+            if not models:
+                continue
+----- app/core/model_registry.py -----
+class ModelRegistry:
+    """In-memory registry for available AI providers and models."""
+
+    def __init__(self):
+        self._models = {}
+
+    def register(self, provider, model, capabilities=None):
+        if not provider or not model:
+            raise ValueError("Provider and model are required")
+        self._models[(provider, model)] = {
+            "provider": provider,
+            "model": model,
+            "capabilities": sorted(set(capabilities or ["general"])),
+        }
+
+    def get(self, provider, model):
+        item = self._models.get((provider, model))
+        return dict(item) if item else None
+
+    def list_models(self):
+        return [dict(item) for item in self._models.values()]
+
+    def find_by_capability(self, capability):
+        return [
+            dict(item)
+            for item in self._models.values()
+            if capability in item["capabilities"]
+        ]
+
+    def remove(self, provider, model):
+        return self._models.pop((provider, model), None) is not None
+
+    def remove_provider(self, provider):
+        keys = [key for key in self._models if key[0] == provider]
+        for key in keys:
+            del self._models[key]
+        return len(keys)
+
+    def sync_provider(self, provider):
+        name = provider.name
+        current = set(provider.models())
+        for key in list(self._models):
+            if key[0] == name and key[1] not in current:
+                del self._models[key]
+        for model in current:
+            self.register(name, model, provider.capabilities())
+        return len(current)
+
+    def sync_gateway(self, gateway):
+        total = 0
+        active = set(gateway.providers)
+        for key in list(self._models):
+            if key[0] not in active:
+                del self._models[key]
+        for provider in gateway.providers.values():
+            total += self.sync_provider(provider)
+        return total
+----- app/core/model_router.py -----
+class ModelRouter:
+    """Selects a healthy provider/model for a requested capability."""
+
+    def route(
+        self,
+        task_type,
+        gateway,
+        preferred_provider=None,
+        preferred_model=None,
+    ):
+        candidates = []
+
+        for provider_name, provider in gateway.providers.items():
+            models = provider.models()
+            capabilities = provider.capabilities()
+
+            if task_type not in capabilities or not models:
+                continue
+            if preferred_provider and provider_name != preferred_provider:
+                continue
+            if preferred_model and preferred_model not in models:
+                continue
+
+            health = gateway.get_provider_health(provider_name)
+            if health.get("status") == "unavailable":
+                continue
+
+            candidates.append({
+                "task": task_type,
+                "provider": provider_name,
+                "model": preferred_model or models[0],
+                "matched_capability": task_type,
+                "health": health.get("status", "unknown"),
+            })
+
+        if preferred_provider:
+            candidates.sort(
+                key=lambda item: item["provider"] != preferred_provider
+            )
+
+        if candidates:
+            return candidates[0]
+
+        return {
+            "task": task_type,
+            "provider": None,
+            "model": None,
+            "matched_capability": None,
+            "error": "No suitable healthy provider/model available",
+        }
+----- app/core/provider_health.py -----
+class ProviderHealthMonitor:
+    def __init__(self, failure_threshold=3):
+        self.health = {}
+        self.failure_threshold = max(1, int(failure_threshold))
+
+    def register(self, provider_name):
+        if provider_name not in self.health:
+            self.health[provider_name] = {
+                "status": "unknown",
+                "total_successes": 0,
+                "total_failures": 0,
+                "consecutive_failures": 0,
+                "last_error": None,
+            }
+
+    def record_success(self, provider_name):
+        self.register(provider_name)
+        data = self.health[provider_name]
+        data["total_successes"] += 1
+        data["consecutive_failures"] = 0
+        data["status"] = "healthy"
+        data["last_error"] = None
+
+    def record_failure(self, provider_name, error):
+        self.register(provider_name)
+        data = self.health[provider_name]
+        data["total_failures"] += 1
+        data["consecutive_failures"] += 1
+        data["last_error"] = str(error)
+        data["status"] = (
+            "unavailable"
+            if data["consecutive_failures"] >= self.failure_threshold
+            else "degraded"
+        )
+
+    def get_status(self, provider_name):
+        self.register(provider_name)
+        return self.health[provider_name].copy()
+
+    def get_all_status(self):
+        return {
+            name: data.copy()
+            for name, data in self.health.items()
+        }

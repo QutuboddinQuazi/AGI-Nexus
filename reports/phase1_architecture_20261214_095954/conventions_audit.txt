@@ -1,0 +1,169 @@
+=== LOGGING ===
+
+=== CONFIGURATION ===
+app/core/mcp_manager.py:20:                for item in os.environ.get(
+app/providers/openai_compatible.py:93:    plan = os.getenv("AGI_NEXUS_AI_PLAN", "").strip().lower()
+app/providers/openai_compatible.py:94:    confirmed = os.getenv("AGI_NEXUS_AI_FREE_TIER_CONFIRMED", "").strip().upper()
+app/providers/openai_compatible.py:95:    paid_allowed = os.getenv("AGI_NEXUS_AI_ALLOW_PAID", "").strip().lower()
+app/providers/openai_compatible.py:117:    name = os.getenv("AGI_NEXUS_AI_PROVIDER", "openai-compatible")
+app/providers/openai_compatible.py:118:    base_url = os.getenv("AGI_NEXUS_AI_BASE_URL", "")
+app/providers/openai_compatible.py:119:    api_key = os.getenv("AGI_NEXUS_AI_API_KEY", "")
+app/providers/openai_compatible.py:120:    models = os.getenv("AGI_NEXUS_AI_MODELS", "")
+main.py:171:_local_url = _agi_os.environ.get("AGI_NEXUS_LOCAL_AI_BASE_URL")
+main.py:174:    _agi_os.environ.get("AGI_NEXUS_LOCAL_AI_MODELS", "").split(",")
+
+=== ERROR HANDLING ===
+app/core/model_gateway.py:40:        try:
+app/core/model_gateway.py:44:        except Exception as error:
+app/core/model_gateway.py:64:        try:
+app/core/model_gateway.py:73:        except Exception as error:
+app/core/model_gateway.py:118:            try:
+app/core/model_gateway.py:130:            except Exception as error:
+app/core/model_registry.py:1:class ModelRegistry:
+app/core/mcp_manager.py:44:        try:
+app/core/mcp_manager.py:57:        except (OSError, ValueError):
+app/core/mcp_manager.py:111:                try:
+app/core/mcp_manager.py:115:                except asyncio.TimeoutError as error:
+app/core/mcp_manager.py:121:                try:
+app/core/mcp_manager.py:123:                except (UnicodeDecodeError, ValueError):
+app/core/mcp_manager.py:170:        try:
+app/core/mcp_manager.py:191:        except Exception:
+app/core/mcp_manager.py:242:            try:
+app/core/mcp_manager.py:244:            except asyncio.TimeoutError:
+app/providers/openai_compatible.py:59:        try:
+app/providers/openai_compatible.py:62:        except urllib.error.HTTPError as exc:
+app/providers/openai_compatible.py:65:        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+app/providers/openai_compatible.py:67:        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+app/providers/openai_compatible.py:70:        try:
+app/providers/openai_compatible.py:72:        except (KeyError, IndexError, TypeError) as exc:
+app/routes/market_routes.py:23:    try:
+app/routes/market_routes.py:44:    except Exception:
+app/routes/market_routes.py:52:    try:
+app/routes/market_routes.py:72:    except Exception:
+app/routes/market_routes.py:80:    try:
+app/routes/market_routes.py:82:    except Exception:
+app/routes/market_routes.py:125:        try:
+app/routes/market_routes.py:129:        except ValueError:
+app/routes/market_routes.py:144:        try:
+app/routes/market_routes.py:146:        except (TypeError, ValueError):
+app/routes/market_routes.py:152:    try:
+app/routes/market_routes.py:172:    except Exception:
+app/routes/market_routes.py:181:    try:
+app/routes/market_routes.py:222:    except Exception as exc:
+app/routes/ai_routes.py:15:        try:
+app/routes/ai_routes.py:30:        except ValueError as exc:
+app/routes/ai_routes.py:32:        except PermissionError as exc:
+app/routes/ai_routes.py:34:        except Exception as exc:
+app/routes/ai_routes.py:40:        try:
+app/routes/ai_routes.py:47:        except RuntimeError as exc:
+app/routes/ai_routes.py:49:        except Exception as exc:
+app/routes/mcp_routes.py:10:        try:
+app/routes/mcp_routes.py:18:        except PermissionError as error:
+app/routes/mcp_routes.py:20:        except (ValueError, TypeError) as error:
+app/routes/mcp_routes.py:22:        except Exception as error:
+app/routes/mcp_routes.py:26:        try:
+app/routes/mcp_routes.py:31:        except PermissionError as error:
+app/routes/mcp_routes.py:33:        except ValueError as error:
+app/routes/mcp_routes.py:35:        except Exception as error:
+app/routes/mcp_routes.py:39:        try:
+app/routes/mcp_routes.py:43:        except Exception as error:
+app/routes/mcp_routes.py:47:        try:
+app/routes/mcp_routes.py:55:        except PermissionError as error:
+app/routes/mcp_routes.py:57:        except ValueError as error:
+app/routes/mcp_routes.py:59:        except Exception as error:
+app/routes/mcp_routes.py:63:        try:
+app/routes/mcp_routes.py:67:        except Exception as error:
+app/routes/mcp_routes.py:72:        try:
+app/routes/mcp_routes.py:75:        except Exception as error:
+app/market_intelligence/data_quality.py:92:        try:
+app/market_intelligence/data_quality.py:94:        except (ValueError, TypeError, AttributeError) as error:
+app/market_intelligence/universe.py:40:class UniverseRegistry:
+app/market_intelligence/universe_storage.py:49:        try:
+app/market_intelligence/sector_intelligence.py:80:            try:
+app/market_intelligence/sector_intelligence.py:82:            except (ValueError, TypeError, AttributeError):
+app/market_intelligence/nse_mcp_client.py:35:        try:
+app/market_intelligence/nse_mcp_client.py:40:        except (urllib.error.URLError, TimeoutError) as exc:
+app/market_intelligence/nse_mcp_client.py:54:        try:
+app/market_intelligence/nse_mcp_client.py:56:        except json.JSONDecodeError as exc:
+app/market_intelligence/nifty50_data_collector.py:73:        try:
+app/market_intelligence/nifty50_data_collector.py:75:        except (TypeError, ValueError) as exc:
+app/market_intelligence/nifty50_data_collector.py:124:        try:
+app/market_intelligence/nifty50_data_collector.py:128:        except (TypeError, ValueError) as exc:
+app/market_intelligence/nifty50_data_collector.py:200:            try:
+app/market_intelligence/nifty50_data_collector.py:222:            except Exception:
+app/market_intelligence/nifty50_data_collector.py:226:            try:
+app/market_intelligence/nifty50_data_collector.py:265:            except Exception as exc:
+main.py:57:    try:
+main.py:136:    except ValueError as exc:
+main.py:140:    except Exception as exc:
+
+=== API VERSIONING ===
+app/routes/ai_routes.py:17:            base_url = data.get("base_url", "http://127.0.0.1:11434/v1")
+
+=== SCHEMAS AND TYPE ANNOTATIONS ===
+app/core/model_gateway.py:79:                "error": str(error),
+app/core/model_gateway.py:133:                    "error": str(error),
+app/routes/market_routes.py:2:from dataclasses import asdict
+app/routes/market_routes.py:226:            "error": str(exc),
+app/routes/ai_routes.py:31:            return JSONResponse({"error": str(exc)}, status_code=400)
+app/routes/ai_routes.py:33:            return JSONResponse({"error": str(exc)}, status_code=403)
+app/routes/ai_routes.py:36:                {"error": str(exc)}, status_code=500
+app/routes/ai_routes.py:48:            return JSONResponse({"error": str(exc)}, status_code=409)
+app/routes/ai_routes.py:50:            return JSONResponse({"error": str(exc)}, status_code=502)
+app/routes/mcp_routes.py:19:            return JSONResponse({"success": False, "error": str(error)}, 403)
+app/routes/mcp_routes.py:21:            return JSONResponse({"success": False, "error": str(error)}, 400)
+app/routes/mcp_routes.py:23:            return JSONResponse({"success": False, "error": str(error)}, 500)
+app/routes/mcp_routes.py:32:            return JSONResponse({"success": False, "error": str(error)}, 403)
+app/routes/mcp_routes.py:34:            return JSONResponse({"success": False, "error": str(error)}, 404)
+app/routes/mcp_routes.py:36:            return JSONResponse({"success": False, "error": str(error)}, 502)
+app/routes/mcp_routes.py:44:            return JSONResponse({"success": False, "error": str(error)}, 502)
+app/routes/mcp_routes.py:56:            return JSONResponse({"success": False, "error": str(error)}, 403)
+app/routes/mcp_routes.py:58:            return JSONResponse({"success": False, "error": str(error)}, 400)
+app/routes/mcp_routes.py:60:            return JSONResponse({"success": False, "error": str(error)}, 502)
+app/routes/mcp_routes.py:68:            return JSONResponse({"success": False, "error": str(error)}, 500)
+app/routes/mcp_routes.py:76:            return JSONResponse({"success": False, "error": str(error)}, 500)
+app/market_intelligence/market_data.py:1:from dataclasses import dataclass, field
+app/market_intelligence/market_data.py:13:@dataclass
+app/market_intelligence/market_data.py:15:    symbol: str
+app/market_intelligence/market_data.py:16:    name: str
+app/market_intelligence/market_data.py:17:    exchange: str = "NSE"
+app/market_intelligence/market_data.py:19:    instrument_type: str = "EQUITY"
+app/market_intelligence/market_data.py:32:@dataclass
+app/market_intelligence/market_data.py:34:    symbol: str
+app/market_intelligence/market_data.py:41:    volume: int = 0
+app/market_intelligence/market_data.py:46:    source: str = "unknown"
+app/market_intelligence/market_data.py:73:@dataclass
+app/market_intelligence/market_data.py:75:    symbol: str
+app/market_intelligence/market_data.py:78:    quantity: int
+app/market_intelligence/market_data.py:80:    source: str = "unknown"
+app/market_intelligence/market_data.py:98:@dataclass
+app/market_intelligence/market_data.py:101:    quantity: int
+app/market_intelligence/market_data.py:111:@dataclass
+app/market_intelligence/market_data.py:113:    symbol: str
+app/market_intelligence/market_data.py:117:    source: str = "unknown"
+app/market_intelligence/data_quality.py:1:from dataclasses import dataclass
+app/market_intelligence/data_quality.py:7:@dataclass
+app/market_intelligence/data_quality.py:9:    source: str
+app/market_intelligence/data_quality.py:11:    data_mode: str
+app/market_intelligence/data_quality.py:43:@dataclass
+app/market_intelligence/data_quality.py:45:    symbol: str
+app/market_intelligence/data_quality.py:46:    source: str
+app/market_intelligence/data_quality.py:48:    status: str
+app/market_intelligence/universe.py:1:from dataclasses import dataclass
+app/market_intelligence/universe.py:6:@dataclass
+app/market_intelligence/universe.py:8:    symbol: str
+app/market_intelligence/universe.py:9:    company_name: str
+app/market_intelligence/universe.py:10:    sector: str
+app/market_intelligence/universe.py:11:    index_name: str = "NIFTY 50"
+app/market_intelligence/universe.py:12:    exchange: str = "NSE"
+app/market_intelligence/sector_intelligence.py:2:from dataclasses import dataclass
+app/market_intelligence/sector_intelligence.py:9:@dataclass
+app/market_intelligence/sector_intelligence.py:11:    symbol: str
+app/market_intelligence/sector_intelligence.py:12:    company_name: str
+app/market_intelligence/sector_intelligence.py:13:    sector: str
+app/market_intelligence/sector_intelligence.py:17:    volume: int
+app/market_intelligence/sector_intelligence.py:20:@dataclass
+app/market_intelligence/sector_intelligence.py:22:    sector: str
+app/market_intelligence/sector_intelligence.py:23:    stock_count: int
+app/market_intelligence/sector_intelligence.py:25:    total_volume: int
+app/market_intelligence/nifty50_data_collector.py:268:                    "error": str(exc),

@@ -1,0 +1,20 @@
+ M app/core/model_gateway.py
+ M app/core/model_router.py
+ M app/core/provider_health.py
+ M main.py
+?? app/core/local_ai_manager.py
+?? app/core/mcp_manager.py
+?? app/core/model_registry.py
+?? app/providers/local_ai.py
+?? app/routes/ai_routes.py
+?? app/routes/mcp_routes.py
+?? backups/
+?? development_batches/
+?? main.py.batch_backup
+?? reports/
+?? scripts/
+?? tests/test_ai_api_integration.py
+?? tests/test_gateway_routing.py
+?? tests/test_local_ai.py
+?? tests/test_local_ai_integration.py
+?? tests/test_mcp_gateway.py

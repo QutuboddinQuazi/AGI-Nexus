@@ -1,0 +1,50 @@
+=== PYTHON ===
+Python 3.14.10
+pip 26.3.1 from /data/data/com.termux/files/home/AGI-Nexus/.venv/lib/python3.14/site-packages/pip (python 3.14)
+
+=== INSTALLED PACKAGES ===
+Package           Version
+----------------- -------
+anyio             4.16.0
+click             8.5.1
+h11               0.16.0
+idna              3.21
+pip               26.3.1
+starlette         1.10.0
+typing_extensions 4.16.0
+uvicorn           0.56.0
+
+=== DEPENDENCY CONSISTENCY ===
+No broken requirements found.
+
+=== DEPENDENCY FILES ===
+
+=== GIT STATUS ===
+## master
+ M app/core/model_gateway.py
+ M app/core/model_router.py
+ M app/core/provider_health.py
+ M main.py
+?? app/core/local_ai_manager.py
+?? app/core/mcp_manager.py
+?? app/core/model_registry.py
+?? app/providers/local_ai.py
+?? app/routes/ai_routes.py
+?? app/routes/mcp_routes.py
+?? backups/
+?? development_batches/
+?? main.py.batch_backup
+?? reports/
+?? scripts/
+?? tests/test_ai_api_integration.py
+?? tests/test_gateway_routing.py
+?? tests/test_local_ai.py
+?? tests/test_local_ai_integration.py
+?? tests/test_mcp_gateway.py
+
+=== UNCOMMITTED CHANGE SUMMARY ===
+ app/core/model_gateway.py   |  97 ++++++++++++++++-----------------
+ app/core/model_router.py    |  48 +++++++++++++----
+ app/core/provider_health.py |  20 +++----
+ main.py                     | 128 +++++++++++++++++++++++++++++++++++++++-----
+ 4 files changed, 208 insertions(+), 85 deletions(-)

@@ -1,0 +1,491 @@
+diff --git a/app/core/model_gateway.py b/app/core/model_gateway.py
+index b6ac603..1826903 100644
+--- a/app/core/model_gateway.py
++++ b/app/core/model_gateway.py
+@@ -3,7 +3,6 @@ from app.core.provider_health import ProviderHealthMonitor
+ 
+ 
+ class ModelGateway:
+-
+     def __init__(self):
+         self.providers = {}
+         self.health_monitor = ProviderHealthMonitor()
+@@ -33,86 +32,75 @@ class ModelGateway:
+ 
+     async def generate(self, provider_name, model, prompt):
+         provider = self.providers.get(provider_name)
+-
+         if provider is None:
+-            raise ValueError(
+-                f"Provider not found: {provider_name}"
+-            )
++            raise ValueError(f"Provider not found: {provider_name}")
++        if model not in provider.models():
++            raise ValueError(f"Model not available: {model}")
+ 
+         try:
+             result = await provider.generate(model, prompt)
+             self.health_monitor.record_success(provider_name)
+             return result
+-
+         except Exception as error:
+-            self.health_monitor.record_failure(
+-                provider_name, error
+-            )
++            self.health_monitor.record_failure(provider_name, error)
+             raise
+ 
+     async def probe_provider(
+-        self, provider_name,
+-        prompt="AGI Nexus provider recovery probe"
++        self,
++        provider_name,
++        prompt="AGI Nexus provider recovery probe",
+     ):
+         provider = self.providers.get(provider_name)
+-
+         if provider is None:
+             return {
+                 "success": False,
+-                "message": f"Provider not found: {provider_name}"
++                "message": f"Provider not found: {provider_name}",
+             }
+ 
+         models = provider.models()
+-
+         if not models:
+-            return {
+-                "success": False,
+-                "message": "No models available"
+-            }
++            return {"success": False, "message": "No models available"}
+ 
+         try:
+-            result = await self.generate(
+-                provider_name, models[0], prompt
+-            )
+-
++            result = await provider.generate(models[0], prompt)
++            self.health_monitor.record_success(provider_name)
+             return {
+                 "success": True,
+                 "provider": provider_name,
+                 "message": "Provider recovery probe successful",
+-                "response": result
++                "response": result,
+             }
+-
+         except Exception as error:
++            self.health_monitor.record_failure(provider_name, error)
+             return {
+                 "success": False,
+                 "provider": provider_name,
+                 "message": "Provider recovery probe failed",
+-                "error": str(error)
++                "error": str(error),
+             }
+ 
+     async def generate_with_fallback(
+         self,
+         prompt,
+         preferred_provider=None,
+-        required_capability=None
++        required_capability=None,
++        preferred_model=None,
+     ):
+         errors = []
+         eligible = []
+ 
+         for name, provider in self.providers.items():
+-
++            models = provider.models()
+             if required_capability is not None:
+                 if required_capability not in provider.capabilities():
+                     continue
+-
+-            if not provider.models():
++            if preferred_model and preferred_model not in models:
++                continue
++            if not models:
+                 continue
+-
+             health = self.get_provider_health(name)
+-
+             if health["status"] == "unavailable":
+                 continue
+-
+             eligible.append(name)
+ 
+         if preferred_provider in eligible:
+@@ -121,13 +109,14 @@ class ModelGateway:
+ 
+         for name in eligible:
+             provider = self.providers[name]
+-            model = provider.models()[0]
+-
++            models = provider.models()
++            model = (
++                preferred_model
++                if preferred_model and preferred_model in models
++                else models[0]
++            )
+             try:
+-                result = await self.generate(
+-                    name, model, prompt
+-                )
+-
++                result = await self.generate(name, model, prompt)
+                 return {
+                     "success": True,
+                     "provider": name,
+@@ -136,47 +125,55 @@ class ModelGateway:
+                     "fallback_used": (
+                         name != preferred_provider
+                         if preferred_provider else False
+-                    )
++                    ),
+                 }
+-
+             except Exception as error:
+                 errors.append({
+                     "provider": name,
+-                    "error": str(error)
++                    "error": str(error),
+                 })
+ 
+         return {
+             "success": False,
+             "message": (
+                 "No compatible healthy providers available"
+-                if not eligible
+-                else "All compatible providers failed"
++                if not eligible else "All compatible providers failed"
+             ),
+             "required_capability": required_capability,
+-            "errors": errors
++            "errors": errors,
+         }
+ 
+     async def generate_for_task(
+-        self, task_type, prompt, router
++        self,
++        task_type,
++        prompt,
++        router,
++        preferred_provider=None,
++        preferred_model=None,
+     ):
+-        decision = router.route(task_type, self)
++        decision = router.route(
++            task_type,
++            self,
++            preferred_provider=preferred_provider,
++            preferred_model=preferred_model,
++        )
+ 
+         if decision["provider"] is None:
+             return {
+                 "success": False,
+                 "task": task_type,
+                 "message": "No suitable provider available",
+-                "routing": decision
++                "routing": decision,
+             }
+ 
+         result = await self.generate_with_fallback(
+             prompt,
+             preferred_provider=decision["provider"],
+-            required_capability=task_type
++            required_capability=task_type,
++            preferred_model=preferred_model,
+         )
+-
+         return {
+             "task": task_type,
+             "routing": decision,
+-            "result": result
++            "result": result,
+         }
+diff --git a/app/core/model_router.py b/app/core/model_router.py
+index ca10610..514ba3d 100644
+--- a/app/core/model_router.py
++++ b/app/core/model_router.py
+@@ -1,24 +1,50 @@
+ class ModelRouter:
++    """Selects a healthy provider/model for a requested capability."""
+ 
+-    def route(self, task_type, gateway):
++    def route(
++        self,
++        task_type,
++        gateway,
++        preferred_provider=None,
++        preferred_model=None,
++    ):
++        candidates = []
+ 
+         for provider_name, provider in gateway.providers.items():
+-
+-            capabilities = provider.capabilities()
+             models = provider.models()
++            capabilities = provider.capabilities()
++
++            if task_type not in capabilities or not models:
++                continue
++            if preferred_provider and provider_name != preferred_provider:
++                continue
++            if preferred_model and preferred_model not in models:
++                continue
++
++            health = gateway.get_provider_health(provider_name)
++            if health.get("status") == "unavailable":
++                continue
++
++            candidates.append({
++                "task": task_type,
++                "provider": provider_name,
++                "model": preferred_model or models[0],
++                "matched_capability": task_type,
++                "health": health.get("status", "unknown"),
++            })
++
++        if preferred_provider:
++            candidates.sort(
++                key=lambda item: item["provider"] != preferred_provider
++            )
+ 
+-            if task_type in capabilities and models:
+-                return {
+-                    "task": task_type,
+-                    "provider": provider_name,
+-                    "model": models[0],
+-                    "matched_capability": task_type
+-                }
++        if candidates:
++            return candidates[0]
+ 
+         return {
+             "task": task_type,
+             "provider": None,
+             "model": None,
+             "matched_capability": None,
+-            "error": "No suitable provider available"
++            "error": "No suitable healthy provider/model available",
+         }
+diff --git a/app/core/provider_health.py b/app/core/provider_health.py
+index a697c85..c2b2eb2 100644
+--- a/app/core/provider_health.py
++++ b/app/core/provider_health.py
+@@ -1,7 +1,7 @@
+ class ProviderHealthMonitor:
+-
+-    def __init__(self):
++    def __init__(self, failure_threshold=3):
+         self.health = {}
++        self.failure_threshold = max(1, int(failure_threshold))
+ 
+     def register(self, provider_name):
+         if provider_name not in self.health:
+@@ -10,14 +10,12 @@ class ProviderHealthMonitor:
+                 "total_successes": 0,
+                 "total_failures": 0,
+                 "consecutive_failures": 0,
+-                "last_error": None
++                "last_error": None,
+             }
+ 
+     def record_success(self, provider_name):
+         self.register(provider_name)
+-
+         data = self.health[provider_name]
+-
+         data["total_successes"] += 1
+         data["consecutive_failures"] = 0
+         data["status"] = "healthy"
+@@ -25,17 +23,15 @@ class ProviderHealthMonitor:
+ 
+     def record_failure(self, provider_name, error):
+         self.register(provider_name)
+-
+         data = self.health[provider_name]
+-
+         data["total_failures"] += 1
+         data["consecutive_failures"] += 1
+         data["last_error"] = str(error)
+-
+-        if data["consecutive_failures"] >= 3:
+-            data["status"] = "unavailable"
+-        else:
+-            data["status"] = "degraded"
++        data["status"] = (
++            "unavailable"
++            if data["consecutive_failures"] >= self.failure_threshold
++            else "degraded"
++        )
+ 
+     def get_status(self, provider_name):
+         self.register(provider_name)
+diff --git a/main.py b/main.py
+index b3cafc5..f983605 100644
+--- a/main.py
++++ b/main.py
+@@ -39,17 +39,29 @@ async def health(request):
+ 
+ 
+ async def ai_providers(request):
++    _sync_model_registry()
++    names = gateway.list_providers()
++    real_names = [name for name in names if name != "mock"]
+     return JSONResponse({
+-        "providers": gateway.list_providers(),
++        "providers": names,
+         "models": gateway.list_models(),
+         "health": gateway.get_all_provider_health(),
+-        "real_provider_connected": bool(gateway.list_providers()),
++        "registry_models": model_registry.list_models(),
++        "real_provider_configured": bool(real_names),
++        "mock_mode": "mock" in names,
++        "provider_count": len(names),
+     })
+ 
+ 
+ async def ai_generate(request):
+     try:
+         body = await request.json()
++        if not isinstance(body, dict):
++            return JSONResponse(
++                {"success": False, "error": "JSON object required"},
++                status_code=400,
++            )
++
+         prompt = body.get("prompt")
+         provider = body.get("provider")
+         model = body.get("model")
+@@ -61,21 +73,74 @@ async def ai_generate(request):
+                 status_code=400,
+             )
+ 
+-        if provider and model:
+-            result = await gateway.generate(provider, model, prompt)
+-            return JSONResponse({"success": True, "result": result})
++        _sync_model_registry()
++
++        # Explicit provider/model selection.
++        if provider is not None or model is not None:
++            if not isinstance(provider, str) or not provider.strip():
++                raise ValueError("A valid provider is required with model selection")
++            if not isinstance(model, str) or not model.strip():
++                raise ValueError("A valid model is required with provider selection")
+ 
+-        if task:
+-            result = await gateway.generate_for_task(task, prompt, model_router)
+-        else:
+-            result = await gateway.generate_with_fallback(prompt)
++            selected = gateway.providers.get(provider)
++            if selected is None:
++                raise ValueError(f"Provider not found: {provider}")
++            if model not in selected.models():
++                raise ValueError(f"Model is not available from provider: {provider}")
+ 
+-        return JSONResponse(result, status_code=200 if result.get("success") else 503)
++            if model_registry.get(provider, model) is None:
++                model_registry.register(provider, model, selected.capabilities())
++
++            result = await gateway.generate(provider, model, prompt)
++            return JSONResponse({
++                "success": True,
++                "provider": provider,
++                "model": model,
++                "result": result,
++                "selection": "explicit",
++            })
++
++        # Capability/task-based routing.
++        if task is not None:
++            if not isinstance(task, str) or not task.strip():
++                raise ValueError("Task must be a non-empty string")
++
++            decision = model_router.route(task, gateway)
++            if decision.get("provider") is None:
++                return JSONResponse({
++                    "success": False,
++                    "task": task,
++                    "message": "No suitable provider available",
++                    "routing": decision,
++                }, status_code=503)
++
++            routed = await gateway.generate_for_task(task, prompt, model_router)
++            nested = routed.get("result", {})
++            success = bool(nested.get("success"))
++            return JSONResponse({
++                "success": success,
++                "task": task,
++                "provider": nested.get("provider"),
++                "model": nested.get("model"),
++                "routing": routed.get("routing", decision),
++                "result": nested,
++            }, status_code=200 if success else 503)
++
++        # General-purpose fallback routing.
++        result = await gateway.generate_with_fallback(prompt)
++        return JSONResponse(
++            result,
++            status_code=200 if result.get("success") else 503,
++        )
+ 
+     except ValueError as exc:
+-        return JSONResponse({"success": False, "error": str(exc)}, status_code=400)
++        return JSONResponse(
++            {"success": False, "error": str(exc)}, status_code=400
++        )
+     except Exception as exc:
+-        return JSONResponse({"success": False, "error": str(exc)}, status_code=502)
++        return JSONResponse(
++            {"success": False, "error": str(exc)}, status_code=502
++        )
+ 
+ 
+ routes = [
+@@ -91,3 +156,42 @@ routes = [
+ ]
+ 
+ app = Starlette(debug=True, routes=routes)
++
++
++# AGI_NEXUS_LOCAL_AI_API_INTEGRATION
++from app.core.model_registry import ModelRegistry
++from app.core.local_ai_manager import LocalAIManager
++from app.routes.ai_routes import build_ai_routes
++
++model_registry = ModelRegistry()
++local_ai_manager = LocalAIManager(gateway, model_registry)
++
++# Optional explicit local provider configuration; no server contacted here.
++import os as _agi_os
++_local_url = _agi_os.environ.get("AGI_NEXUS_LOCAL_AI_BASE_URL")
++_local_models = [
++    x.strip() for x in
++    _agi_os.environ.get("AGI_NEXUS_LOCAL_AI_MODELS", "").split(",")
++    if x.strip()
++]
++if _local_url:
++    from app.providers.local_ai import LocalAIProvider
++    local_ai_manager.attach(LocalAIProvider(_local_url, _local_models))
++
++app.routes.extend(build_ai_routes(local_ai_manager, model_registry))
++from app.core.mcp_manager import MCPManager
++from app.routes.mcp_routes import build_mcp_routes
++
++mcp_manager = MCPManager()
++app.routes.extend(build_mcp_routes(mcp_manager))
++
++# Keep the central model registry synchronized with every approved provider.
++def _sync_model_registry():
++    for provider_name, provider_obj in gateway.providers.items():
++        for model_name in provider_obj.models():
++            if model_registry.get(provider_name, model_name) is None:
++                model_registry.register(
++                    provider_name, model_name, provider_obj.capabilities()
++                )
++
++_sync_model_registry()

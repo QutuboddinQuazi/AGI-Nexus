@@ -1,0 +1,252 @@
+[
+  {
+    "path": "main.pyo",
+    "bytes": 581,
+    "sha256": "2ca603c727c36fe28b89c02b58af9b0bca2bf6da4385461022924181616b8ae3"
+  },
+  {
+    "path": "main.py",
+    "bytes": 6802,
+    "sha256": "cef827aeff1d664641d63c3d749a3dea8114aad54f84f329f777b41b88fe14b9"
+  },
+  {
+    "path": "main.py.backup_market_integration",
+    "bytes": 556,
+    "sha256": "af9fa574117d33c7318ac979c761f12e5f7b69b9fbc702dd37c7eafcee537f75"
+  },
+  {
+    "path": ".gitignore",
+    "bytes": 300,
+    "sha256": "2fa37b420258fdab29a260cc0473db5e71dd61f21537b057cbcacff0a9b57686"
+  },
+  {
+    "path": "main.py.batch_backup",
+    "bytes": 3681,
+    "sha256": "4686bc25daf8f1014281ac622f009346d49c045684f752f1802376b6988d6ef4"
+  },
+  {
+    "path": "app/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "tests/test_local_ai.py",
+    "bytes": 2210,
+    "sha256": "15a8db5a7962ea253dd058c220df9a9d227959497ad8a1679217f095764401ac"
+  },
+  {
+    "path": "tests/test_local_ai_integration.py",
+    "bytes": 1938,
+    "sha256": "128ee646e323fd5da93e7b0de885b18261608d675d7bb7b8ab443d04b33d4041"
+  },
+  {
+    "path": "tests/test_ai_api_integration.py",
+    "bytes": 3179,
+    "sha256": "5d7027cb9d763bc062ab63fc72463d42db0c321c23e9bf400ca5d19da8a4aa81"
+  },
+  {
+    "path": "tests/test_gateway_routing.py",
+    "bytes": 3900,
+    "sha256": "609c971e146f3886d92531adb5cd5031e5726e09af8a1c46ea268e972cfad8e4"
+  },
+  {
+    "path": "tests/test_mcp_gateway.py",
+    "bytes": 3417,
+    "sha256": "9c4a152054a397d7ac0545f147d9738b7542995ccb4af1b4b2702d7bd4b3b7c7"
+  },
+  {
+    "path": "reports/phase0_baseline_audit.txt",
+    "bytes": 4347,
+    "sha256": "04938f989ae83970013664b02d14c4a29c92fc6fbe23e89f41587554e40c53ac"
+  },
+  {
+    "path": "reports/master_runner_manifest.json",
+    "bytes": 3313,
+    "sha256": "8ca2315d7579e3fb52bcef844a3466008894bfdb2210b455b5c9bd30e3164013"
+  },
+  {
+    "path": "scripts/master_runner.py",
+    "bytes": 4310,
+    "sha256": "8c666e00543ccab991208e9027132f8b8b3b1b5ab43c731f30719cdd29aae79c"
+  },
+  {
+    "path": "tests/market_intelligence/test_sector_intelligence.py",
+    "bytes": 6602,
+    "sha256": "5a2a2ecb519e7a96e329ec46173ffc1f564fd6199927d38d710885c865d243d7"
+  },
+  {
+    "path": "tests/market_intelligence/test_data_quality.py",
+    "bytes": 2316,
+    "sha256": "3f8e70c4f42229b14a460ea50e2e67931b1fdc879ec85070642c7e1f1bbb57bf"
+  },
+  {
+    "path": "tests/market_intelligence/test_nifty50_data_collector.py",
+    "bytes": 8326,
+    "sha256": "7ab3cf31708a0defe3c01a8335c1ad48339043d166b37d7484e135c271c51d7d"
+  },
+  {
+    "path": "tests/market_intelligence/test_market_api.py",
+    "bytes": 2072,
+    "sha256": "32cb9939ae584abbf7fcb0ee0e35820caacd6069e71be195a9bec7e0e419938e"
+  },
+  {
+    "path": "data/market_intelligence/write_test.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "data/market_intelligence/nifty50_constituents.csv",
+    "bytes": 3344,
+    "sha256": "f5ba4027d935ae72879d5c24bbebf0e8439ec8ed504ffdf4175fde69206244b3"
+  },
+  {
+    "path": "data/market_intelligence/universe.json",
+    "bytes": 13947,
+    "sha256": "af24c7b82d1cd7c8232e746084b06cbc0a668f4322acd16e78ac01604a5bc77d"
+  },
+  {
+    "path": "app/core/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "app/core/model_gateway.py",
+    "bytes": 5789,
+    "sha256": "7268696eb7a083672ff80b60a14772e139128cf08c83ce9c4c429f8c9948d97f"
+  },
+  {
+    "path": "app/core/model_router.py",
+    "bytes": 1546,
+    "sha256": "5fea68de3fd1e4e29c3b8cd41e1cd80956522aa947b4e297c8fc29ce24c2431a"
+  },
+  {
+    "path": "app/core/provider_health.py",
+    "bytes": 1445,
+    "sha256": "e5a0d6f067de016e24bd739a2ce07db7bbe15eae91691f6a4132f562f3b8299a"
+  },
+  {
+    "path": "app/core/model_gateway.py.backup",
+    "bytes": 3246,
+    "sha256": "9f595c5f93c85f0aa1d309b4b829639e0f2c93880e25f6aaa8a15f4332ed722a"
+  },
+  {
+    "path": "app/core/model_registry.py",
+    "bytes": 1905,
+    "sha256": "7bfcc6f2d673f22d7231a9ca847700a7f1206204bac26912ead8d38334c6ec8f"
+  },
+  {
+    "path": "app/core/local_ai_manager.py",
+    "bytes": 1341,
+    "sha256": "c96c139ec1877a50c45530ae3377dca80159ece1a0c2c6b0c63604f5d56f051a"
+  },
+  {
+    "path": "app/core/mcp_manager.py",
+    "bytes": 9814,
+    "sha256": "f8d795d6e67d29e6439ab5bbe1a4edca85bec9381477e7d3e0dd40a4aa23f803"
+  },
+  {
+    "path": "app/providers/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "app/providers/base.py",
+    "bytes": 379,
+    "sha256": "6946a43c1d66910637e1383b042704b3d83b54b0393694dd6aefc6bc666df5ec"
+  },
+  {
+    "path": "app/providers/local_ai.py",
+    "bytes": 2872,
+    "sha256": "b162e37c99e27a02c697652f4940ec56411ddfbbf80bb63b08cfb42e478cb817"
+  },
+  {
+    "path": "app/providers/mock_provider.py",
+    "bytes": 687,
+    "sha256": "7bf326a024fbafe97923bbd2ebfe5367595d72011076dcd05bd8b3b350962791"
+  },
+  {
+    "path": "app/providers/failing_provider.py",
+    "bytes": 416,
+    "sha256": "7a684e5fce915faffa779382df651439707dca97352d2575c160d9e6ececa76b"
+  },
+  {
+    "path": "app/providers/openai_compatible.py",
+    "bytes": 4291,
+    "sha256": "bc778da01851cf39d3765711544ac7444d9617650a1dbda83422ccfc91317931"
+  },
+  {
+    "path": "app/providers/openai_compatible.py.backup",
+    "bytes": 3394,
+    "sha256": "466e4b802640dd517f54d0f656883f8ccb170dbf16accebbab2fbe4dc11cc183"
+  },
+  {
+    "path": "app/routes/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "app/routes/market_routes.py",
+    "bytes": 7334,
+    "sha256": "f9b2a5421b7453e6d8b7fe1f7fb7ce9027d35602e055d237e23ba8f384524509"
+  },
+  {
+    "path": "app/routes/ai_routes.py",
+    "bytes": 2117,
+    "sha256": "2dd2c411d92c8cf5feb941e0023d72661bab1e8d0f643315f35169636e437cd1"
+  },
+  {
+    "path": "app/routes/mcp_routes.py",
+    "bytes": 3623,
+    "sha256": "29f662b999a155ac1f3148cf9950962fbec4686a57aa0a0a0f25d6562ea7ff46"
+  },
+  {
+    "path": "app/market_intelligence/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "app/market_intelligence/market_data.py",
+    "bytes": 3869,
+    "sha256": "2cb86cf63a1091fa3ddd5d039f44c274363d946ad2fc0789b1e08662a76b2f62"
+  },
+  {
+    "path": "app/market_intelligence/data_quality.py",
+    "bytes": 4752,
+    "sha256": "bdf0daedc7c68fdba77282a3bba0a42c298081f56baa5de7ed01141f6205818f"
+  },
+  {
+    "path": "app/market_intelligence/universe.py",
+    "bytes": 3236,
+    "sha256": "a9473ea1dd080b57287d3fcb28ffbc561652f2db761cd994ea9772d10ab66a99"
+  },
+  {
+    "path": "app/market_intelligence/universe_storage.py",
+    "bytes": 3327,
+    "sha256": "e232a396f1f71713a34ac07841284fd799fb2051659c619a70927af35d3f5978"
+  },
+  {
+    "path": "app/market_intelligence/nifty50_importer.py",
+    "bytes": 3784,
+    "sha256": "aaea42e2e347f5c6040fdf2bc1599e8b59153bfb6cc34eac10a3f4b1eb2f7d3a"
+  },
+  {
+    "path": "app/market_intelligence/sector_intelligence.py",
+    "bytes": 5532,
+    "sha256": "9bbc845123ece3e7c31aae84a1c4b0a86048223b3fed6c504ef25fe9e57e6aa0"
+  },
+  {
+    "path": "app/market_intelligence/nse_mcp_client.py",
+    "bytes": 2218,
+    "sha256": "3380703208c5421c22c0680b5edbf1d7bf9aab57bfd7bf968bb6b02c0b1ff2bb"
+  },
+  {
+    "path": "app/market_intelligence/nifty50_data_collector.py",
+    "bytes": 9587,
+    "sha256": "a87a7c23fe53ff8d495ae92779471db3cd409fdc348eed34047deca45eb99e41"
+  },
+  {
+    "path": "app/market_intelligence/data_quality.py.backup",
+    "bytes": 2527,
+    "sha256": "7c19f7857be83e22ac6f5968a6d03ed221870feb2c450b427dce1104d0f443ad"
+  }
+]

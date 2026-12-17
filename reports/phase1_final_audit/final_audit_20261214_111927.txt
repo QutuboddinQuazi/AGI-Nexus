@@ -1,0 +1,453 @@
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== 1. ENVIRONMENT ====="
+[?2004l===== 1. ENVIRONMENT =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m pwd
+[?2004l/data/data/com.termux/files/home/AGI-Nexus
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m .venv/bin/python --version
+[?2004lPython 3.14.10
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m .venv/bin/python -m pip check
+[?2004lNo broken requirements found.
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== 2. PROJECT SYNTAX ====="
+[?2004l===== 2. PROJECT SYNTAX =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m .venv/bin/python -m compileall -q app main.py
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "PASS: Python compilation"
+[?2004lPASS: Python compilation
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== 3. CORE FOUNDATION FILES ====="
+[?2004l===== 3. CORE FOUNDATION FILES =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m for f in \
+[?2004l[?2004h>  app/core/config.py \
+[?2004l[?2004h>  app/core/logging_config.py \
+[?2004l[?2004h>  app/core/errors.py \
+[?2004l[?2004h>  requirements.txt \
+[?2004l[?2004h>  requirements-dev.txt \
+[?2004l[?2004h>  tests/test_phase1_foundation.py
+[?2004l[?2004h> do
+[?2004l[?2004h>     if [ -f "$f" ]; then
+[?2004l[?2004h>         echo "PRESENT: $f"
+[?2004l[?2004h>     else
+[?2004l[?2004h>         echo "MISSING: $f"
+[?2004l[?2004h>     fi
+[?2004l[?2004h> done
+[?2004lPRESENT: app/core/config.py
+PRESENT: app/core/logging_config.py
+PRESENT: app/core/errors.py
+PRESENT: requirements.txt
+PRESENT: requirements-dev.txt
+PRESENT: tests/test_phase1_foundation.py
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== 4. DEPENDENCY MANIFESTS ====="
+[?2004l===== 4. DEPENDENCY MANIFESTS =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m cat requirements.txt
+[?2004l# AGI Nexus runtime dependencies (versions verified in the project venv)\nstarlette==1.10.0\nuvicorn==0.56.0\n[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m cat requirements-dev.txt
+[?2004l# Development and test dependencies\n-r requirements.txt\npytest==9.2.0\n[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== 5. API ROUTE VERIFICATION ====="
+[?2004l===== 5. API ROUTE VERIFICATION =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m .venv/bin/python - <<'PY'
+[?2004l[?2004h> import main
+[?2004l[?2004h> 
+[?2004l[?2004h> paths = {route.path for route in main.app.routes}
+[?2004l[?2004h> required = [
+[?2004l[?2004h>     "/",
+[?2004l[?2004h>     "/health",
+[?2004l[?2004h>     "/api/v1/health",
+[?2004l[?2004h>     "/ai/providers",
+[?2004l[?2004h>     "/ai/generate",
+[?2004l[?2004h>     "/api/v1/ai/providers",
+[?2004l[?2004h>     "/api/v1/ai/generate",
+[?2004l[?2004h>     "/market/health",
+[?2004l[?2004h>     "/market/universe",
+[?2004l[?2004h>     "/market/sectors",
+[?2004l[?2004h>     "/market/sectors/analysis",
+[?2004l[?2004h>     "/market/collect",
+[?2004l[?2004h> ]
+[?2004l[?2004h> 
+[?2004l[?2004h> failed = False
+[?2004l[?2004h> for path in required:
+[?2004l[?2004h>     ok = path in paths
+[?2004l[?2004h>     print(("PASS " if ok else "FAIL ") + path)
+[?2004l[?2004h>     failed |= not ok
+[?2004l[?2004h> 
+[?2004l[?2004h> print("TOTAL REGISTERED ROUTES:", len(paths))
+[?2004l[?2004h> if failed:
+[?2004l[?2004h>     raise SystemExit("API ROUTE VERIFICATION FAILED")
+[?2004l[?2004h> PY
+[?2004lPASS /
+PASS /health
+PASS /api/v1/health
+PASS /ai/providers
+PASS /ai/generate
+PASS /api/v1/ai/providers
+PASS /api/v1/ai/generate
+PASS /market/health
+PASS /market/universe
+PASS /market/sectors
+PASS /market/sectors/analysis
+PASS /market/collect
+TOTAL REGISTERED ROUTES: 27
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== 6. FULL TEST SUITE ====="
+[?2004l===== 6. FULL TEST SUITE =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m .venv/bin/python -m pytest -q
+[?2004l........................................................................ [ 97%]
+..                                                                       [100%]
+74 passed in 2.63s
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== 7. PROTECTED MARKET INTELLIGENCE CHECK ====="
+[?2004l===== 7. PROTECTED MARKET INTELLIGENCE CHECK =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m git diff --quiet -- app/market_intelligence tests/market_intelligence
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m if [ $? -eq 0 ]; then
+[?2004l[?2004h>     echo "PASS: No tracked Market Intelligence changes"
+[?2004l[?2004h> else
+[?2004l[?2004h>     echo "WARNING: Tracked Market Intelligence changes detected"
+[?2004l[?2004h>     git diff --stat -- app/market_intelligence tests/market_intelligence
+[?2004l[?2004h> fi
+[?2004lPASS: No tracked Market Intelligence changes
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== 8. GIT STATUS ====="
+[?2004l===== 8. GIT STATUS =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m git status --short
+[?2004l M app/core/model_gateway.py
+ M app/core/model_router.py
+ M app/core/provider_health.py
+ M main.py
+?? app/core/config.py
+?? app/core/errors.py
+?? app/core/local_ai_manager.py
+?? app/core/logging_config.py
+?? app/core/mcp_manager.py
+?? app/core/model_registry.py
+?? app/providers/local_ai.py
+?? app/routes/ai_routes.py
+?? app/routes/mcp_routes.py
+?? backups/
+?? development_batches/
+?? main.py.batch_backup
+?? reports/
+?? requirements-dev.txt
+?? requirements.txt
+?? scripts/
+?? tests/test_ai_api_integration.py
+?? tests/test_gateway_routing.py
+?? tests/test_local_ai.py
+?? tests/test_local_ai_integration.py
+?? tests/test_mcp_gateway.py
+?? tests/test_phase1_foundation.py
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== 9. CHANGE SUMMARY ====="
+[?2004l===== 9. CHANGE SUMMARY =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m git diff --stat
+[?2004l app/core/model_gateway.py   |  97 ++++++++++++++--------------
+ app/core/model_router.py    |  48 ++++++++++----
+ app/core/provider_health.py |  20 +++---
+ main.py                     | 153 ++++++++++++++++++++++++++++++++++++++++----
+ 4 files changed, 233 insertions(+), 85 deletions(-)
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m git diff --check
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== 10. RECENT COMMITS ====="
+[?2004l===== 10. RECENT COMMITS =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m git log -3 --oneline
+[?2004lefb4fea AGI Nexus: verified development baseline
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "================================================"
+[?2004l================================================
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "FINAL AUDIT REPORT: $REPORT"
+[?2004lFINAL AUDIT REPORT: reports/phase1_final_audit/final_audit_20261214_111927.txt
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "AUDIT COMMAND FINISHED"
+[?2004lAUDIT COMMAND FINISHED
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "================================================"
+[?2004l================================================
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m [K[0;32m~/AGI-Nexus[0m [0;97m$[0m [K[0;32m~/AGI-Nexus[0m [0;97m$[0m [K[0;32m~/AGI-Nexus[0m [0;97m$[0m [K[0;32m~/AGI-Nexus[0m [0;97m$[0m cd ~/AGI-Nexus
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m set -e
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m mkdir -p backups/phase1_manifest_repair
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m cp -p requirements.txt backups/phase1_manifest_repair/requirements.txt.before
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m cp -p requirements-dev.txt backups/phase1_manifest_repair/requirements-dev.txt.before
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m cat > requirements.txt <<'EOF' [A[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[K'
+[?2004l[?2004h> # AGI Nexus runtime dependencies
+[?2004l[?2004h> starlette==1.10.0
+[?2004l[?2004h> uvicorn==0.56.0
+[?2004l[?2004h> EOF
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m cat > requirements-dev.txt <<'EOF'
+[?2004l[?2004h> # Development and test dependencies
+[?2004l[?2004h> -r requirements.txt
+[?2004l[?2004h> pytest==9.2.0
+[?2004l[?2004h> EOF
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== FIXED REQUIREMENTS ====="
+[?2004l===== FIXED REQUIREMENTS =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m cat -n requirements.txt
+[?2004l     1	# AGI Nexus runtime dependencies
+     2	starlette==1.10.0
+     3	uvicorn==0.56.0
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m cat -n requirements-dev.txt
+[?2004l     1	# Development and test dependencies
+     2	-r requirements.txt
+     3	pytest==9.2.0
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== CONFIG.PY ====="
+[?2004l===== CONFIG.PY =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m sed -n '1,240p' app/core/config.py
+[?2004l"""Central environment-backed configuration for AGI Nexus."""
+from dataclasses import dataclass
+import os
+
+def _as_bool(value, default=False):
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+@dataclass(frozen=True)
+class Settings:
+    app_name: str = "AGI Nexus"
+    environment: str = "development"
+    debug: bool = False
+    log_level: str = "INFO"
+    api_version: str = "v1"
+    host: str = "127.0.0.1"
+    port: int = 8000
+
+    @classmethod
+    def from_environment(cls):
+        try:
+            port = int(os.getenv("AGI_NEXUS_PORT", "8000"))
+        except ValueError:
+            port = 8000
+        port = port if 1 <= port <= 65535 else 8000
+        level = os.getenv("AGI_NEXUS_LOG_LEVEL", "INFO").upper()
+        if level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
+            level = "INFO"
+        return cls(
+            environment=os.getenv("AGI_NEXUS_ENV", "development").strip() or "development",
+            debug=_as_bool(os.getenv("AGI_NEXUS_DEBUG"), False),
+            log_level=level,
+            host=os.getenv("AGI_NEXUS_HOST", "127.0.0.1").strip() or "127.0.0.1",
+            port=port,
+        )
+
+settings = Settings.from_environment()
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== LOGGING_CONFIG.PY ====="
+[?2004l===== LOGGING_CONFIG.PY =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m sed -n '1,200p' app/core/logging_config.py
+[?2004l"""Central logging setup. Never log credentials or API keys."""
+import logging
+
+def configure_logging(level="INFO"):
+    numeric_level = getattr(logging, str(level).upper(), logging.INFO)
+    logging.basicConfig(
+        level=numeric_level,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    return logging.getLogger("agi_nexus")
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== ERRORS.PY ====="
+[?2004l===== ERRORS.PY =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m sed -n '1,200p' app/core/errors.py
+[?2004l"""Safe application-level exception handling."""
+import logging
+from starlette.responses import JSONResponse
+
+logger = logging.getLogger("agi_nexus.errors")
+
+async def unhandled_exception(request, exc):
+    # Full exception details stay in local logs, not in public API responses.
+    logger.error(
+        "Unhandled request exception: %s %s",
+        getattr(request, "method", "UNKNOWN"),
+        getattr(request, "url", "UNKNOWN"),
+        exc_info=(type(exc), exc, exc.__traceback__),
+    )
+    return JSONResponse(
+        {"success": False, "error": "Internal server error"},
+        status_code=500,
+    )
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== MAIN.PY START ====="
+[?2004l===== MAIN.PY START =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m sed -n '1,45p' main.py
+[?2004lfrom starlette.applications import Starlette
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+from app.core.model_gateway import ModelGateway
+from app.core.model_router import ModelRouter
+from app.providers.openai_compatible import provider_from_environment
+from app.routes.market_routes import (
+    market_health,
+    market_universe,
+    market_sectors,
+    market_sector_analysis,
+    market_collect,
+)
+
+gateway = ModelGateway()
+model_router = ModelRouter()
+
+# Register a real provider only when valid environment configuration exists.
+real_provider = provider_from_environment()
+if real_provider is not None:
+    gateway.register_provider(real_provider)
+
+
+async def home(request):
+    return JSONResponse({
+        "project": "AGI Nexus",
+        "status": "online",
+        "message": "AGI Nexus Backend is running!",
+    })
+
+
+async def health(request):
+    return JSONResponse({
+        "status": "healthy",
+        "backend": "Starlette",
+        "version": "Phase 1",
+    })
+
+
+async def ai_providers(request):
+    _sync_model_registry()
+    names = gateway.list_providers()
+    real_names = [name for name in names if name != "mock"]
+    return JSONResponse({
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== MAIN.PY END =====" [A[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[K"
+[?2004l===== MAIN.PY END =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m tail -n 55 main.py
+[?2004l
+# Optional explicit local provider configuration; no server contacted here.
+import os as _agi_os
+_local_url = _agi_os.environ.get("AGI_NEXUS_LOCAL_AI_BASE_URL")
+_local_models = [
+    x.strip() for x in
+    _agi_os.environ.get("AGI_NEXUS_LOCAL_AI_MODELS", "").split(",")
+    if x.strip()
+]
+if _local_url:
+    from app.providers.local_ai import LocalAIProvider
+    local_ai_manager.attach(LocalAIProvider(_local_url, _local_models))
+
+app.routes.extend(build_ai_routes(local_ai_manager, model_registry))
+from app.core.mcp_manager import MCPManager
+from app.routes.mcp_routes import build_mcp_routes
+
+mcp_manager = MCPManager()
+app.routes.extend(build_mcp_routes(mcp_manager))
+
+# Keep the central model registry synchronized with every approved provider.
+def _sync_model_registry():
+    for provider_name, provider_obj in gateway.providers.items():
+        for model_name in provider_obj.models():
+            if model_registry.get(provider_name, model_name) is None:
+                model_registry.register(
+                    provider_name, model_name, provider_obj.capabilities()
+                )
+
+_sync_model_registry()
+
+
+# AGI_NEXUS_VERSIONED_API_ALIASES
+# Register backward-compatible v1 aliases after all core integrations.
+_existing_paths = {route.path for route in app.routes}
+_versioned_routes = []
+
+for _route in tuple(app.routes):
+    if (
+        isinstance(_route, Route)
+        and (_route.path == "/health" or _route.path.startswith("/ai/"))
+    ):
+        _alias_path = "/api/v1" + _route.path
+        if _alias_path not in _existing_paths:
+            _versioned_routes.append(
+                Route(
+                    _alias_path,
+                    _route.endpoint,
+                    methods=sorted(_route.methods or {"GET"}),
+                    name="api_v1_" + (_route.name or "route"),
+                )
+            )
+            _existing_paths.add(_alias_path)
+
+app.routes.extend(_versioned_routes)
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== DEPENDENCY CHECK ====="
+[?2004l===== DEPENDENCY CHECK =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m .venv/bin/python -m pip check
+[?2004lNo broken requirements found.
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== TEST SUITE ====="
+[?2004l===== TEST SUITE =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m .venv/bin/python -m pytest -q
+[?2004l........................................................................ [ 97%]
+..                                                                       [100%]
+74 passed in 2.73s
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m .venv/bin/python -m pytest -q[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[0;32m~/AGI-Nexus[0m [0;97m$[0m [K[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m [K[0;32m~/AGI-Nexus[0m [0;97m$[0m [K[0;32m~/AGI-Nexus[0m [0;97m$[0m cd ~/AGI-Nexus
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m set -e
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== STARLETTE APP INITIALIZATION ====="
+[?2004l===== STARLETTE APP INITIALIZATION =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m grep -n -B 8 -A 12 "Starlette(" main.py
+[?2004l150-    Route("/ai/generate", ai_generate, methods=["POST"]),
+151-    Route("/market/health", market_health),
+152-    Route("/market/universe", market_universe),
+153-    Route("/market/sectors", market_sectors),
+154-    Route("/market/sectors/analysis", market_sector_analysis, methods=["POST"]),
+155-    Route("/market/collect", market_collect, methods=["POST"]),
+156-]
+157-
+158:app = Starlette(debug=True, routes=routes)
+159-
+160-
+161-# AGI_NEXUS_LOCAL_AI_API_INTEGRATION
+162-from app.core.model_registry import ModelRegistry
+163-from app.core.local_ai_manager import LocalAIManager
+164-from app.routes.ai_routes import build_ai_routes
+165-
+166-model_registry = ModelRegistry()
+167-local_ai_manager = LocalAIManager(gateway, model_registry)
+168-
+169-# Optional explicit local provider configuration; no server contacted here.
+170-import os as _agi_os
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m 
+[?2004l[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo
+[?2004l
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m echo "===== CORE MODULE IMPORTS ====="
+[?2004l===== CORE MODULE IMPORTS =====
+[?2004h[0;32m~/AGI-Nexus[0m [0;97m$[0m grep -nE "core\.(config|logging_config|errors)|configure_logging|unhandled_exception|settings\." main.py
+[?2004l

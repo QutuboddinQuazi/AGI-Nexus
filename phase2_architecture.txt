@@ -1,0 +1,412 @@
+===== MODEL GATEWAY =====
+from app.providers.base import BaseProvider
+from app.core.provider_health import ProviderHealthMonitor
+
+
+class ModelGateway:
+    def __init__(self):
+        self.providers = {}
+        self.health_monitor = ProviderHealthMonitor()
+
+    def register_provider(self, provider: BaseProvider):
+        if not provider.free_policy_allowed():
+            raise PermissionError(
+                f"Provider blocked by AGI Nexus Free-Only policy: {provider.name}"
+            )
+        self.providers[provider.name] = provider
+        self.health_monitor.register(provider.name)
+
+    def list_providers(self):
+        return list(self.providers.keys())
+
+    def list_models(self):
+        return {
+            name: provider.models()
+            for name, provider in self.providers.items()
+        }
+
+    def get_provider_health(self, provider_name):
+        return self.health_monitor.get_status(provider_name)
+
+    def get_all_provider_health(self):
+        return self.health_monitor.get_all_status()
+
+    async def generate(self, provider_name, model, prompt):
+        provider = self.providers.get(provider_name)
+        if provider is None:
+            raise ValueError(f"Provider not found: {provider_name}")
+        if model not in provider.models():
+            raise ValueError(f"Model not available: {model}")
+
+        try:
+            result = await provider.generate(model, prompt)
+            self.health_monitor.record_success(provider_name)
+            return result
+        except Exception as error:
+            self.health_monitor.record_failure(provider_name, error)
+            raise
+
+    async def probe_provider(
+        self,
+        provider_name,
+        prompt="AGI Nexus provider recovery probe",
+    ):
+        provider = self.providers.get(provider_name)
+        if provider is None:
+            return {
+                "success": False,
+                "message": f"Provider not found: {provider_name}",
+            }
+
+        models = provider.models()
+        if not models:
+            return {"success": False, "message": "No models available"}
+
+        try:
+            result = await provider.generate(models[0], prompt)
+            self.health_monitor.record_success(provider_name)
+            return {
+                "success": True,
+                "provider": provider_name,
+                "message": "Provider recovery probe successful",
+                "response": result,
+            }
+        except Exception as error:
+            self.health_monitor.record_failure(provider_name, error)
+            return {
+                "success": False,
+                "provider": provider_name,
+                "message": "Provider recovery probe failed",
+                "error": str(error),
+            }
+
+    async def generate_with_fallback(
+        self,
+        prompt,
+        preferred_provider=None,
+        required_capability=None,
+        preferred_model=None,
+    ):
+        errors = []
+        eligible = []
+
+        for name, provider in self.providers.items():
+            models = provider.models()
+            if required_capability is not None:
+                if required_capability not in provider.capabilities():
+                    continue
+            if preferred_model and preferred_model not in models:
+                continue
+            if not models:
+                continue
+            health = self.get_provider_health(name)
+            if health["status"] == "unavailable":
+                continue
+            eligible.append(name)
+
+        if preferred_provider in eligible:
+            eligible.remove(preferred_provider)
+            eligible.insert(0, preferred_provider)
+
+        for name in eligible:
+            provider = self.providers[name]
+            models = provider.models()
+            model = (
+                preferred_model
+                if preferred_model and preferred_model in models
+                else models[0]
+            )
+            try:
+                result = await self.generate(name, model, prompt)
+                return {
+                    "success": True,
+                    "provider": name,
+                    "model": model,
+                    "response": result,
+                    "fallback_used": (
+                        name != preferred_provider
+                        if preferred_provider else False
+                    ),
+                }
+            except Exception as error:
+                errors.append({
+                    "provider": name,
+                    "error": str(error),
+                })
+
+        return {
+            "success": False,
+            "message": (
+                "No compatible healthy providers available"
+                if not eligible else "All compatible providers failed"
+            ),
+            "required_capability": required_capability,
+            "errors": errors,
+        }
+
+    async def generate_for_task(
+        self,
+        task_type,
+        prompt,
+        router,
+        preferred_provider=None,
+        preferred_model=None,
+    ):
+        decision = router.route(
+            task_type,
+            self,
+            preferred_provider=preferred_provider,
+            preferred_model=preferred_model,
+        )
+
+        if decision["provider"] is None:
+            return {
+                "success": False,
+                "task": task_type,
+                "message": "No suitable provider available",
+                "routing": decision,
+            }
+
+        result = await self.generate_with_fallback(
+            prompt,
+            preferred_provider=decision["provider"],
+            required_capability=task_type,
+            preferred_model=preferred_model,
+        )
+        return {
+            "task": task_type,
+            "routing": decision,
+            "result": result,
+        }
+===== MCP ROUTES =====
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+
+def build_mcp_routes(manager):
+    async def status(request):
+        return JSONResponse(manager.status())
+
+    async def register(request):
+        try:
+            body = await request.json()
+            result = manager.register(
+                body.get("name"),
+                body.get("command"),
+                body.get("enabled", True),
+            )
+            return JSONResponse({"success": True, "connector": result}, 201)
+        except PermissionError as error:
+            return JSONResponse({"success": False, "error": str(error)}, 403)
+        except (ValueError, TypeError) as error:
+            return JSONResponse({"success": False, "error": str(error)}, 400)
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 500)
+
+    async def connect(request):
+        try:
+            body = await request.json()
+            name = body.get("name")
+            result = await manager.connect(name)
+            return JSONResponse({"success": True, "result": result})
+        except PermissionError as error:
+            return JSONResponse({"success": False, "error": str(error)}, 403)
+        except ValueError as error:
+            return JSONResponse({"success": False, "error": str(error)}, 404)
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 502)
+
+    async def tools_list(request):
+        try:
+            body = await request.json()
+            result = await manager.list_tools(body.get("name"))
+            return JSONResponse({"success": True, "tools": result})
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 502)
+
+    async def tools_call(request):
+        try:
+            body = await request.json()
+            result = await manager.call_tool(
+                body.get("name"),
+                body.get("tool"),
+                body.get("arguments", {}),
+            )
+            return JSONResponse({"success": True, "result": result})
+        except PermissionError as error:
+            return JSONResponse({"success": False, "error": str(error)}, 403)
+        except ValueError as error:
+            return JSONResponse({"success": False, "error": str(error)}, 400)
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 502)
+
+    async def disconnect(request):
+        try:
+            body = await request.json()
+            result = await manager.disconnect(body.get("name"))
+            return JSONResponse({"success": True, "result": result})
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 500)
+
+    async def remove(request):
+        name = request.path_params["name"]
+        try:
+            removed = await manager.remove(name)
+            return JSONResponse({"success": True, "removed": removed})
+        except Exception as error:
+            return JSONResponse({"success": False, "error": str(error)}, 500)
+
+    return [
+        Route("/mcp/status", status, methods=["GET"]),
+        Route("/mcp/connectors/register", register, methods=["POST"]),
+        Route("/mcp/connectors/connect", connect, methods=["POST"]),
+        Route("/mcp/tools/list", tools_list, methods=["POST"]),
+        Route("/mcp/tools/call", tools_call, methods=["POST"]),
+        Route("/mcp/connectors/disconnect", disconnect, methods=["POST"]),
+        Route("/mcp/connectors/{name:str}", remove, methods=["DELETE"]),
+    ]
+===== AI ROUTES =====
+from starlette.responses import JSONResponse
+from app.providers.local_ai import LocalAIProvider
+
+
+def build_ai_routes(manager, registry):
+    from starlette.routing import Route
+
+    async def local_status(request):
+        return JSONResponse(manager.status())
+
+    async def model_list(request):
+        return JSONResponse({"models": registry.list_models()})
+
+    async def local_connect(request):
+        try:
+            data = await request.json()
+            base_url = data.get("base_url", "http://127.0.0.1:11434/v1")
+            models = data.get("models", [])
+            if not isinstance(models, list) or not all(
+                isinstance(x, str) and x.strip() for x in models
+            ):
+                return JSONResponse(
+                    {"error": "models must be a list of non-empty strings"},
+                    status_code=400
+                )
+
+            provider = LocalAIProvider(base_url, models)
+            result = manager.attach(provider)
+            return JSONResponse(result)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        except PermissionError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=403)
+        except Exception as exc:
+            return JSONResponse(
+                {"error": str(exc)}, status_code=500
+            )
+
+    async def local_discover(request):
+        try:
+            models = await manager.discover()
+            return JSONResponse({
+                "provider": "local-ai",
+                "models": models,
+                "count": len(models)
+            })
+        except RuntimeError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=409)
+        except Exception as exc:
+            return JSONResponse({"error": str(exc)}, status_code=502)
+
+    return [
+        Route("/ai/local/status", local_status, methods=["GET"]),
+        Route("/ai/models", model_list, methods=["GET"]),
+        Route("/ai/local/connect", local_connect, methods=["POST"]),
+        Route("/ai/local/discover", local_discover, methods=["POST"]),
+    ]
+===== MCP MANAGER TOOL METHODS =====
+    async def connect(self, name):
+        item = self.connectors.get(name)
+        if not item:
+            raise ValueError("Unknown connector")
+        if not item["enabled"]:
+            raise PermissionError("Connector is disabled")
+
+        current = self.processes.get(name)
+        if current is not None and current.returncode is None:
+            return await self.list_tools(name)
+
+        command = self._validate_command(item["command"])
+        process = await asyncio.create_subprocess_exec(
+            *command,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        self.processes[name] = process
+        self._locks[name] = asyncio.Lock()
+
+        try:
+            result = await self._send(name, {
+                "jsonrpc": "2.0",
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2024-11-05",
+                    "capabilities": {},
+                    "clientInfo": {
+                        "name": "AGI-Nexus",
+                        "version": "1.0",
+                    },
+                },
+            })
+            await self._notify(name, "notifications/initialized")
+            tools = await self.list_tools(name)
+            return {
+                "connected": True,
+                "serverInfo": result.get("serverInfo", {}),
+                "protocolVersion": result.get("protocolVersion"),
+                "tools": tools,
+            }
+        except Exception:
+            await self.disconnect(name)
+            raise
+
+    async def list_tools(self, name):
+        if name not in self.processes:
+            raise MCPError("Connect to the MCP server first")
+        result = await self._send(name, {
+            "jsonrpc": "2.0",
+            "method": "tools/list",
+            "params": {},
+        })
+        tools = result.get("tools", [])
+        if not isinstance(tools, list):
+            raise MCPError("MCP tools/list returned an invalid tools field")
+        self.tools[name] = tools
+        return tools
+
+    async def call_tool(self, name, tool_name, arguments=None):
+        if not isinstance(tool_name, str) or not tool_name:
+            raise ValueError("Tool name is required")
+        if name not in self.processes:
+            raise MCPError("Connect to the MCP server first")
+        known = self.tools.get(name, [])
+        if not any(
+            isinstance(tool, dict) and tool.get("name") == tool_name
+            for tool in known
+        ):
+            raise PermissionError("Tool is not in the discovered tool list")
+        if arguments is None:
+            arguments = {}
+        if not isinstance(arguments, dict):
+            raise ValueError("Tool arguments must be a JSON object")
+
+        return await self._send(name, {
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+                "name": tool_name,
+                "arguments": arguments,
+            },
+        })
+
+    async def disconnect(self, name):

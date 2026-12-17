@@ -31,3 +31,6 @@ models/
 
 *.backup*
 write_test.txt
+backups/
+*_backup
+*.pyo

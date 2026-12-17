@@ -1,0 +1,37 @@
+{
+  "batch_id": 18,
+  "name": "Dashboard",
+  "dependencies": [
+    10,
+    14,
+    16
+  ],
+  "status": "SPECIFICATION_PENDING_REVIEW",
+  "implementation_status": "NOT_IMPLEMENTED",
+  "verification_status": "NOT_RUN",
+  "rules": [
+    "Inspect existing code before proposing modifications.",
+    "Preserve working modules and public interfaces.",
+    "Never overwrite existing files without backup and approval.",
+    "Do not execute untrusted repository code.",
+    "Do not expose secrets in source, logs, or reports.",
+    "No paid services, external API calls, broker orders, or Git push.",
+    "Do not mark successful unless all required tests pass.",
+    "Stop dependent batches when a prerequisite gate fails."
+  ],
+  "required_gates": [
+    "dependency_batches_passed",
+    "source_inspection_complete",
+    "implementation_reviewed",
+    "tests_passed",
+    "regression_check_passed",
+    "rollback_available"
+  ],
+  "acceptance_criteria": [
+    "Implementation scope documented",
+    "Files to be changed identified",
+    "Existing behavior preserved",
+    "Unit and integration tests defined",
+    "Failure and rollback behavior documented"
+  ]
+}
