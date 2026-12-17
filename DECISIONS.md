@@ -10,3 +10,4 @@ Status: DECIDED = owner decided; PENDING = needs owner confirmation.
 - D-007 DECIDED (regulatory) Live orders must leave from a static IP registered with the broker; phone/Termux is for development and control only.
 - D-008 DECIDED Repo is public: no secrets ever; `.env` is git-ignored; secrets-scan before every push.
 - D-009 DECIDED MCP executable allowlist is permanent but owner-approved: running `scripts/mcp_allow.py` writes it; env var overrides it; missing/corrupt file means deny all.
+- D-010 DECIDED Phase 2 AI: free-tier OpenAI-compatible provider first (Groq, no card; model llama-3.1-8b-instant), key stored only in the git-ignored `.env` via `scripts/set_ai_key.sh` (hidden input, never pasted into chat). Paid providers stay blocked by policy. Never send secrets, broker keys or personal data to free-tier providers.

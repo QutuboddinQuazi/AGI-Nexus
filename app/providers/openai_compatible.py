@@ -52,6 +52,7 @@ class OpenAICompatibleProvider(BaseProvider):
             headers={
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {self.api_key}",
+                "User-Agent": "AGI-Nexus/1.0",
             },
             method="POST",
         )
