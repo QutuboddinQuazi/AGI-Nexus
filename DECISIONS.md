@@ -1,0 +1,11 @@
+# Decisions (single source of truth for architecture decisions)
+Status: DECIDED = owner decided; PENDING = needs owner confirmation.
+
+- D-001 DECIDED (2026-12-17) Options: buying only (CE/PE). Selling/writing options is never allowed. An Order Guard must make sell-to-open impossible (reduce-only SELL to close a long is allowed).
+- D-002 DECIDED No paper trading and no observation mode. Validation = tests, backtest, walk-forward, tick replay; then real money at the smallest size with hard loss limits and explicit owner approval.
+- D-003 DECIDED Brokers: set up both Dhan and Angel One now, but connect only ONE at a time. The agent compares them (tick-data quality, ease of placing orders); the owner keeps one account and closes the other on the day the agent is working.
+- D-004 DECIDED Privacy/VPN mode: optional, default OFF, switched ON/OFF by the owner. Broker/exchange/bank traffic and the Execution Gateway never go through it.
+- D-005 PROPOSED Permission tiers: 0 free (read, analyze, sandbox code); 1 logged (own project folder); 2 explicit approval each time (real-money orders, deletions, publish/deploy, production changes, others' accounts, spending money); 3 never (illegal, bypassing auth/licensing/paid access, hiding things from broker/exchange/regulator).
+- D-006 PENDING Risk defaults: max loss per trade = 5% of trading amount; daily loss limit set by owner each morning; sectoral strategy: no new entry after 11:00, flat by 15:15; never buy options on the 09:16 candle.
+- D-007 DECIDED (regulatory) Live orders must leave from a static IP registered with the broker; phone/Termux is for development and control only.
+- D-008 DECIDED Repo is public: no secrets ever; `.env` is git-ignored; secrets-scan before every push.
