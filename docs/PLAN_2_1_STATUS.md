@@ -8,6 +8,6 @@ Verified from this repository, not from memory. Tests: 81 passed on Linux (Pytho
 | Nifty 50 data file | Working | 50 rows, 15 sectors, ISIN present; static file, not yet auto-fetched from the official source |
 | Real AI response | Working (verified on device) | Groq, openai/gpt-oss-20b, 0.69 s, replied correctly |
 | Permanent MCP allowlist in Termux | Working (verified on device) | allowlist file created on the phone; 85 tests passed on Termux, Python 3.14 |
-| Task Completion Engine, Repository Intelligence, live tick feed, options/Greeks, backtester, risk engine, broker adapters, Order Guard, Privacy mode, dashboard, learning | Not built | only batch-spec files exist |
+| Repository Intelligence, live tick feed, options/Greeks, backtester, risk engine, broker adapters, Order Guard, Privacy mode, dashboard, learning | Not built | only batch-spec files exist |
 
-Phase 1 (stabilization): COMPLETE (2026-12-17). Next: Phase 2 gate (real AI response, real MCP execution, permission tests).
+Phase 1 (stabilization): COMPLETE (2026-12-17). Phase 2 (AI, MCP, permissions): COMPLETE, 12/12 checks passed on the phone (`scripts/phase2_check.py`). Phase 3 (Task Completion Engine): v1 built, 98 tests pass in the sandbox; device gate `scripts/phase3_check.py` pending.

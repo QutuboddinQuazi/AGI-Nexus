@@ -1,0 +1,144 @@
+import asyncio
+import json
+
+import pytest
+
+from app.core.permissions import PermissionDenied, authorize, tier_of
+from app.core.task_engine import TaskEngine, extract_json
+
+
+class FakeProvider:
+    def __init__(self, models):
+        self._m = models
+
+    def models(self):
+        return self._m
+
+
+class FakeGateway:
+    """Scripted AI: each call pops the next item (str = answer, Exception = failure)."""
+
+    def __init__(self, script):
+        self.script, self.calls = list(script), []
+        self.providers = {"real": FakeProvider(["m1", "m2"]), "mock": FakeProvider(["mock-1"])}
+
+    async def generate_with_fallback(self, prompt, preferred_provider=None, required_capability=None, preferred_model=None):
+        self.calls.append((preferred_provider, preferred_model))
+        item = self.script.pop(0) if self.script else "OK"
+        if isinstance(item, Exception):
+            return {"success": False, "message": str(item)}
+        return {"success": True, "provider": preferred_provider or "real",
+                "model": preferred_model or "m1", "response": {"response": item}}
+
+
+class FakeMCP:
+    def __init__(self):
+        self.connectors = {"agi_system": {"enabled": True}, "broker": {"enabled": True}}
+        self.calls = []
+
+    async def connect(self, name):
+        return [{"name": "system_status", "description": "status"}] if name == "agi_system" \
+            else [{"name": "place_order", "description": "places an order"}]
+
+    async def disconnect(self, name):
+        pass
+
+    async def call_tool(self, server, tool, args=None):
+        self.calls.append((server, tool))
+        return {"content": [{"type": "text", "text": json.dumps({"python": "3.12", "ok": True})}]}
+
+
+def plan(*steps, acceptance=None):
+    return json.dumps({"understanding": "u", "acceptance": acceptance or ["a"], "steps": list(steps)})
+
+
+TOOL_STEP = {"id": 1, "kind": "tool", "goal": "get status", "server": "agi_system", "tool": "system_status", "arguments": {}}
+AI_STEP = {"id": 1, "kind": "ai", "goal": "answer"}
+VERIFY_OK = '{"met": true, "reasons": []}'
+
+
+def run(engine, **task):
+    return asyncio.run(engine.run(task))
+
+
+def engine(tmp_path, script):
+    gw, mcp = FakeGateway(script), FakeMCP()
+    return TaskEngine(gw, mcp, store_dir=str(tmp_path)), gw, mcp
+
+
+def test_completed_only_with_tool_evidence_and_verification(tmp_path):
+    eng, gw, mcp = engine(tmp_path, [plan(TOOL_STEP), "Python 3.12", VERIFY_OK])
+    r = run(eng, objective="Which python version runs here?")
+    assert r["status"] == "completed" and mcp.calls == [("agi_system", "system_status")]
+    assert r["steps"][0]["status"] == "done" and "3.12" in r["steps"][0]["evidence"]
+    assert eng.load(r["task_id"])["status"] == "completed"
+
+
+def test_retry_ladder_switches_model(tmp_path):
+    eng, gw, _ = engine(tmp_path, [plan(AI_STEP), RuntimeError("boom"), "the answer", VERIFY_OK])
+    r = run(eng, objective="Explain something")
+    assert r["status"] == "completed" and r["steps"][0]["attempts"] == 2
+    assert gw.calls[1][1] is None and gw.calls[2] == ("real", "m2")
+
+
+def test_unverifiable_result_is_partial_not_completed(tmp_path):
+    eng, _, _ = engine(tmp_path, [plan(AI_STEP), "an answer", "garbage", "garbage"])
+    r = run(eng, objective="Explain something")
+    assert r["status"] == "partial" and r["verification"]["met"] is None
+
+
+def test_external_action_without_tool_is_blocked_even_if_verifier_says_yes(tmp_path):
+    eng, _, mcp = engine(tmp_path, [plan(AI_STEP), "Done. The order has been placed.", VERIFY_OK])
+    r = run(eng, objective="Place a real BUY order for 1 lot NIFTY call")
+    assert r["status"] == "blocked" and mcp.calls == []
+    assert any("no authorized tool" in b for b in r["blockers"]) and r["final_answer"] == ""
+
+
+def test_tier2_tool_needs_exact_approval(tmp_path):
+    step = {"id": 1, "kind": "tool", "goal": "order", "server": "broker", "tool": "place_order", "arguments": {}}
+    eng, _, mcp = engine(tmp_path, [plan(step)])
+    r = run(eng, objective="Place an order for me")
+    assert r["status"] == "blocked" and mcp.calls == [] and r["steps"][0]["attempts"] == 0
+    assert "approval" in r["blockers"][0]
+    eng2, _, mcp2 = engine(tmp_path, [plan(step), "order sent via tool", VERIFY_OK])
+    r2 = run(eng2, objective="Place an order for me", approvals=["broker:place_order"])
+    assert mcp2.calls == [("broker", "place_order")] and r2["status"] == "completed"
+
+
+def test_unavailable_tool_is_reported_not_faked(tmp_path):
+    step = {"id": 1, "kind": "tool", "goal": "x", "server": "ghost", "tool": "nothing", "arguments": {}}
+    eng, _, _ = engine(tmp_path, [plan(step)])
+    r = run(eng, objective="Do something")
+    assert r["status"] == "blocked" and "not available" in r["blockers"][0]
+
+
+def test_no_ai_provider_is_blocked_honestly(tmp_path):
+    eng, _, _ = engine(tmp_path, [RuntimeError("down")] * 20)
+    r = run(eng, objective="Explain something")
+    assert r["status"] == "blocked" and r["final_answer"] == "" and r["blockers"]
+
+
+def test_dependency_failure_skips_dependent_step(tmp_path):
+    s1 = {"id": 1, "kind": "tool", "goal": "x", "server": "ghost", "tool": "n", "arguments": {}}
+    s2 = {"id": 2, "kind": "ai", "goal": "y", "depends_on": [1]}
+    eng, _, _ = engine(tmp_path, [plan(s1, s2)])
+    r = run(eng, objective="Do two things")
+    assert [s["status"] for s in r["steps"]] == ["failed", "skipped"]
+
+
+def test_invalid_input_and_ids(tmp_path):
+    eng, _, _ = engine(tmp_path, [])
+    for bad in ({}, {"objective": ""}, {"objective": "x", "max_steps": 99}, {"objective": "x", "approvals": "all"}):
+        with pytest.raises(ValueError):
+            run(eng, **bad)
+    with pytest.raises(ValueError):
+        eng.load("../etc/passwd")
+
+
+def test_permission_tiers():
+    assert tier_of("agi_system", "system_status") == 0 and tier_of("x", "y") == 2
+    assert authorize("agi_system", "system_status") == 0
+    with pytest.raises(PermissionDenied):
+        authorize("broker", "place_order")
+    assert authorize("broker", "place_order", ["broker:place_order"]) == 2
+    assert extract_json('noise {"a": 1} tail') == {"a": 1} and extract_json("none") is None

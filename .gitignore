@@ -37,3 +37,6 @@ backups/
 
 # device-specific MCP allowlist (created by scripts/mcp_allow.py)
 data/mcp/allowlist.json
+
+# task reports (runtime)
+data/tasks/

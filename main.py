@@ -201,6 +201,13 @@ from app.routes.brain_routes import build_brain_routes
 
 ai_brain = AIBrain(gateway, model_router, mcp_manager)
 app.routes.extend(build_brain_routes(ai_brain))
+
+# AGI_NEXUS_PHASE3_TASK_ENGINE
+from app.core.task_engine import TaskEngine
+from app.routes.task_routes import build_task_routes
+
+task_engine = TaskEngine(gateway, mcp_manager)
+app.routes.extend(build_task_routes(task_engine))
 # Keep the central model registry synchronized with every approved provider.
 def _sync_model_registry():
     for provider_name, provider_obj in gateway.providers.items():
