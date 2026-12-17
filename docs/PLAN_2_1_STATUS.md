@@ -6,7 +6,7 @@ Verified from this repository, not from memory. Tests: 81 passed on Linux (Pytho
 | Core API, AI Brain (plan/execute), model router, provider health | Working | 81 tests passed |
 | MCP Manager with executable allowlist, 2 MCP servers | Working (tests) / Unverified on device | tests; real tool execution from Brain not yet proven |
 | Nifty 50 data file | Working | 50 rows, 15 sectors, ISIN present; static file, not yet auto-fetched from the official source |
-| Real AI response | Unverified | needs provider credentials |
+| Real AI response | Working (verified on device) | Groq, openai/gpt-oss-20b, 0.69 s, replied correctly |
 | Permanent MCP allowlist in Termux | Working (verified on device) | allowlist file created on the phone; 85 tests passed on Termux, Python 3.14 |
 | Task Completion Engine, Repository Intelligence, live tick feed, options/Greeks, backtester, risk engine, broker adapters, Order Guard, Privacy mode, dashboard, learning | Not built | only batch-spec files exist |
 
