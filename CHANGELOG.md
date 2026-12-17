@@ -3,4 +3,5 @@
 ## Unreleased (Plan 2.1, Phase 1 - Stabilization, in progress)
 - Added `.env.example`, `scripts/setup.sh` (reproducible setup + tests), `scripts/run.sh` (start API).
 - Added `DECISIONS.md` and `docs/PLAN_2_1_STATUS.md`.
-- No application code changed.
+- MCP: permanent owner-approved executable allowlist (`data/mcp/allowlist.json`, git-ignored) read when `AGI_NEXUS_MCP_ALLOWED_COMMANDS` is empty; default deny. New `scripts/mcp_allow.py`; 4 new tests (85 total).
+- Verified on device (Termux, Python 3.14): 81 tests passed before this change.

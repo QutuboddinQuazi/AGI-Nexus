@@ -22,6 +22,8 @@ class MCPManager:
                 ).split(",")
                 if item.strip()
             ]
+            if not configured:
+                configured = self._read_allowlist_file()
 
         self.allowed = {
             os.path.realpath(shutil.which(item) or item)
@@ -37,6 +39,21 @@ class MCPManager:
         self._request_id = 0
         self._locks = {}
         self._load()
+
+    @staticmethod
+    def _read_allowlist_file():
+        """Permanent, owner-approved allowlist (default deny if missing/corrupt)."""
+        path = Path(
+            os.environ.get("AGI_NEXUS_MCP_ALLOWLIST_FILE", "data/mcp/allowlist.json")
+        )
+        try:
+            data = json.loads(path.read_text())
+        except (OSError, ValueError):
+            return []
+        items = data.get("allowed_executables") if isinstance(data, dict) else None
+        if not isinstance(items, list):
+            return []
+        return [i.strip() for i in items if isinstance(i, str) and i.strip()]
 
     def _load(self):
         if not self.store_path.exists():

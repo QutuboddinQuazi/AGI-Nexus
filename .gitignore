@@ -34,3 +34,6 @@ write_test.txt
 backups/
 *_backup
 *.pyo
+
+# device-specific MCP allowlist (created by scripts/mcp_allow.py)
+data/mcp/allowlist.json

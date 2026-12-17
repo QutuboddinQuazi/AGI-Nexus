@@ -9,3 +9,4 @@ Status: DECIDED = owner decided; PENDING = needs owner confirmation.
 - D-006 PENDING Risk defaults: max loss per trade = 5% of trading amount; daily loss limit set by owner each morning; sectoral strategy: no new entry after 11:00, flat by 15:15; never buy options on the 09:16 candle.
 - D-007 DECIDED (regulatory) Live orders must leave from a static IP registered with the broker; phone/Termux is for development and control only.
 - D-008 DECIDED Repo is public: no secrets ever; `.env` is git-ignored; secrets-scan before every push.
+- D-009 DECIDED MCP executable allowlist is permanent but owner-approved: running `scripts/mcp_allow.py` writes it; env var overrides it; missing/corrupt file means deny all.
