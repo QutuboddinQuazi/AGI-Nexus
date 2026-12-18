@@ -7,6 +7,14 @@ import urllib.request
 from app.providers.base import BaseProvider
 
 
+SYSTEM_TEXT_ONLY = (
+    "You are the text-only reasoning step of a software pipeline. No tools, functions, browsing, search or code "
+    "execution exist in this call, so never call or request a tool. Reply in plain text only, using the "
+    "evidence in the prompt."
+)
+TOOL_CALL_400 = ("tool choice is none", "tool_use_failed")
+
+
 class OpenAICompatibleProvider(BaseProvider):
     def __init__(self, name, base_url, api_key, models, timeout=60):
         self._name = name
@@ -32,6 +40,15 @@ class OpenAICompatibleProvider(BaseProvider):
         return ["general", "coding", "software_testing", "reasoning", "research", "analysis"]
 
     def _generate_sync(self, model, prompt):
+        try:
+            return self._generate_once(model, prompt)
+        except RuntimeError as exc:
+            # Some models (e.g. gpt-oss on Groq) try to call a tool that does not exist; the API answers HTTP 400.
+            if not any(t in str(exc).lower() for t in TOOL_CALL_400):
+                raise
+            return self._generate_once(model, prompt + "\n\n(Reply with plain text only. Do not call any tool.)")
+
+    def _generate_once(self, model, prompt):
         if model not in self._models:
             raise ValueError(f"Model not configured: {model}")
 
@@ -43,7 +60,10 @@ class OpenAICompatibleProvider(BaseProvider):
 
         payload = json.dumps({
             "model": model,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": [
+                {"role": "system", "content": SYSTEM_TEXT_ONLY},
+                {"role": "user", "content": prompt},
+            ],
         }).encode("utf-8")
 
         request = urllib.request.Request(

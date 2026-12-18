@@ -175,3 +175,24 @@ def test_ai_error_detail_is_kept_in_the_report(tmp_path):
     eng = TaskEngine(gw, FakeMCP(), store_dir=str(tmp_path), backoff=0)
     r = run(eng, objective="Explain something")
     assert r["status"] == "blocked" and "429" in r["blockers"][0]
+
+
+def test_refusal_despite_tool_evidence_is_repaired(tmp_path):
+    eng, _, _ = engine(tmp_path, [plan(TOOL_STEP), "I don\u2019t have the ability to inspect the system.", VERIFY_OK,
+                                  "Python 3.12 is running.", VERIFY_OK])
+    r = run(eng, objective="Which python version runs here?")
+    assert "3.12" in r["final_answer"] and r["status"] == "completed"
+    assert any(e.get("event") == "repair" and e.get("ok") for e in r["log"])
+
+
+def test_count_not_in_evidence_triggers_repair(tmp_path):
+    eng, _, _ = engine(tmp_path, [plan(TOOL_STEP), "The system has 11 files.", VERIFY_OK,
+                                  "Python 3.12 is reported by the tool.", VERIFY_OK])
+    r = run(eng, objective="Describe this system")
+    assert "11" not in r["final_answer"] and r["status"] == "completed"
+
+
+def test_count_found_in_evidence_is_accepted(tmp_path):
+    eng, _, _ = engine(tmp_path, [plan(TOOL_STEP), "Python 3.12 is reported (ok).", VERIFY_OK])
+    r = run(eng, objective="Describe this system")
+    assert r["status"] == "completed" and not any(e.get("event") == "repair" for e in r["log"])

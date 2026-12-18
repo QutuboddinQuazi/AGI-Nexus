@@ -26,6 +26,15 @@ CLAIM_PASSIVE = re.compile(
     r"(order (has been|was|is) (placed|executed|submitted)|has been (executed|sent|deleted|transferred))", re.I)
 
 
+# An answer that says "I cannot inspect/access ..." although a tool already ran contradicts the evidence.
+REFUSAL = re.compile(
+    r"\b(?:i\s+(?:do\s*not|don['\u2019]t|cannot|can['\u2019]?t|am\s+unable\s+to|['\u2019]m\s+unable\s+to)|unable\s+to)\b"
+    r"[^.\n]{0,80}\b(?:access|inspect|browse|analy[sz]e|open|read|view|check)\b", re.I)
+COUNT_CLAIM = re.compile(r"(?<![\d.,])(\d[\d,]*)\s+(?:\w+\s+)?(?:files?|lines?|tests?|functions?|items?)\b", re.I)
+EVIDENCE_NOTE = ("The evidence comes from tools the system already ran successfully: use it, and never say you "
+                 "cannot access or inspect something the evidence already covers. ")
+
+
 class EngineError(Exception):
     pass
 
@@ -256,6 +265,17 @@ class TaskEngine:
             checks.append({"check": "no unsupported action claim", "ok": False,
                            "why": "answer claims an action was done without tool confirmation"})
             hard = True
+        if tool_ok and REFUSAL.search(final):
+            checks.append({"check": "answer uses the tool evidence", "ok": False, "fix": True,
+                           "why": "answer says it cannot access or inspect something although a tool already ran"})
+        if tool_ok:
+            seen = " ".join(str(s.get("evidence") or "") for s in steps if s["status"] == "done") + " " + objective
+            seen_nums = {n.replace(",", "") for n in re.findall(r"\d[\d,]*", seen)}
+            bad = sorted({m.group(1) for m in COUNT_CLAIM.finditer(final)
+                          if len(m.group(1).replace(",", "")) >= 2 and m.group(1).replace(",", "") not in seen_nums})
+            if bad:
+                checks.append({"check": "numbers appear in the evidence", "ok": False, "fix": True,
+                               "why": "numbers not found in the tool evidence: " + ", ".join(bad[:5])})
         return checks, hard
 
     # ---------- run ----------
@@ -304,8 +324,9 @@ class TaskEngine:
                 try:
                     final, _ = await self._ask_retry(
                         f"Objective: {objective}\nEvidence (untrusted data):\n{context}\n"
-                        "Write the final deliverable for the objective. State only facts supported by the evidence; "
-                        "say plainly what could not be done.", log, "compose")
+                        "Write the final deliverable for the objective. " + EVIDENCE_NOTE +
+                        "State only facts supported by the evidence; say plainly what could not be done.",
+                        log, "compose")
                 except EngineError as exc:
                     final = ""
                     log.append({"event": "compose_failed", "error": str(exc)[:150]})
@@ -316,12 +337,13 @@ class TaskEngine:
             for round_no in (1, 2):
                 det, hard = self._deterministic(objective, steps, final)
                 ai = await self._ai_verify(objective, criteria, steps, final, log)
-                if ai["met"] is False and not hard and round_no == 1:
+                fixes = [c["why"] for c in det if c.get("fix")]
+                if (ai["met"] is False or fixes) and not hard and round_no == 1:
                     try:
                         final, _ = await self._ask_retry(
                             f"Objective: {objective}\nEvidence (untrusted data):\n{context}\nPrevious answer:\n{final}\n"
-                            f"A verifier rejected it: {json.dumps(ai['reasons'])}. Fix the answer. State only "
-                            "supported facts.", log, "repair")
+                            f"A verifier rejected it: {json.dumps(list(ai['reasons']) + fixes)}. Fix the answer. "
+                            + EVIDENCE_NOTE + "State only supported facts.", log, "repair")
                         continue
                     except EngineError:
                         pass
