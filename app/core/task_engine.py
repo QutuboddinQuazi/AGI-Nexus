@@ -31,6 +31,7 @@ REFUSAL = re.compile(
     r"\b(?:i\s+(?:do\s*not|don['\u2019]t|cannot|can['\u2019]?t|am\s+unable\s+to|['\u2019]m\s+unable\s+to)|unable\s+to)\b"
     r"[^.\n]{0,80}\b(?:access|inspect|browse|analy[sz]e|open|read|view|check)\b", re.I)
 COUNT_CLAIM = re.compile(r"(?<![\d.,])(\d[\d,]*)\s+(?:\w+\s+)?(?:files?|lines?|tests?|functions?|items?)\b", re.I)
+FACT_COUNT = re.compile(r"(?<![\d.,])~?\d[\d,]*\s+(?:\w+\s+)?(?:files?|lines?|tests?|functions?|items?)\b", re.I)
 EVIDENCE_NOTE = ("The evidence comes from tools the system already ran successfully: use it, and never say you "
                  "cannot access or inspect something the evidence already covers. ")
 
@@ -251,6 +252,17 @@ class TaskEngine:
             log.append({"event": "verify_unparseable", "sample": text[:120]})
         return {"met": None, "reasons": ["verifier unavailable or unparseable"]}
 
+    @staticmethod
+    def _evidence_facts(steps):
+        facts = []
+        for st in steps:
+            if st["status"] == "done":
+                for m in FACT_COUNT.finditer(str(st.get("evidence") or "")):
+                    f = m.group(0).strip()
+                    if f not in facts:
+                        facts.append(f)
+        return facts[:8]
+
     def _deterministic(self, objective, steps, final):
         checks, hard = [], False
         tool_ok = [s for s in steps if s["kind"] == "tool" and s["status"] == "done"]
@@ -334,11 +346,15 @@ class TaskEngine:
         verification = {"deterministic": [], "ai": {"met": None, "reasons": ["nothing to verify"]}, "met": None}
         hard = False
         if final:
-            for round_no in (1, 2):
+            for round_no in (1, 2, 3):
                 det, hard = self._deterministic(objective, steps, final)
                 ai = await self._ai_verify(objective, criteria, steps, final, log)
                 fixes = [c["why"] for c in det if c.get("fix")]
-                if (ai["met"] is False or fixes) and not hard and round_no == 1:
+                if any("numbers not found" in f for f in fixes):
+                    facts = self._evidence_facts(steps)
+                    if facts:
+                        fixes.append("the evidence states exactly: " + "; ".join(facts) + ". Use these numbers only.")
+                if (ai["met"] is False or fixes) and not hard and round_no < 3:
                     try:
                         final, _ = await self._ask_retry(
                             f"Objective: {objective}\nEvidence (untrusted data):\n{context}\nPrevious answer:\n{final}\n"

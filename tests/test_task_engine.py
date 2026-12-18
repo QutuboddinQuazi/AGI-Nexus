@@ -19,11 +19,12 @@ class FakeGateway:
     """Scripted AI: each call pops the next item (str = answer, Exception = failure)."""
 
     def __init__(self, script):
-        self.script, self.calls = list(script), []
+        self.script, self.calls, self.prompts = list(script), [], []
         self.providers = {"real": FakeProvider(["m1", "m2"]), "mock": FakeProvider(["mock-1"])}
 
     async def generate_with_fallback(self, prompt, preferred_provider=None, required_capability=None, preferred_model=None):
         self.calls.append((preferred_provider, preferred_model))
+        self.prompts.append(prompt)
         item = self.script.pop(0) if self.script else "OK"
         if isinstance(item, Exception):
             return {"success": False, "message": str(item)}
@@ -196,3 +197,17 @@ def test_count_found_in_evidence_is_accepted(tmp_path):
     eng, _, _ = engine(tmp_path, [plan(TOOL_STEP), "Python 3.12 is reported (ok).", VERIFY_OK])
     r = run(eng, objective="Describe this system")
     assert r["status"] == "completed" and not any(e.get("event") == "repair" for e in r["log"])
+
+
+def test_wrong_count_gets_two_repairs_with_the_true_number(tmp_path):
+    eng, gw, mcp = engine(tmp_path, [plan(TOOL_STEP), "It has 123 files, Python.", VERIFY_OK,
+                                     "There are 123 files.", VERIFY_OK, "It has 127 files, Python.", VERIFY_OK])
+
+    async def call_tool(server, tool, args=None):
+        return {"content": [{"type": "text", "text": "[repo x | 127 text files in the whole repository | main language Python]"}]}
+
+    mcp.call_tool = call_tool
+    r = run(eng, objective="Analyze the repo: how many files and which language?")
+    assert "127" in r["final_answer"] and r["status"] == "completed"
+    repairs = [p for p in gw.prompts if "Previous answer" in p]
+    assert len(repairs) == 2 and "127 text files" in repairs[0]
