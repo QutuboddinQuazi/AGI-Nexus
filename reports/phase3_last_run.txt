@@ -1,0 +1,26 @@
+FAIL  T1 system tool | status: blocked | seconds: 1.8 | steps: [('tool', 'failed', 0)]
+      answer: (none)
+      blockers: tool ':agi_system:system_status' is not available (no connector provides it)
+      expected: needs status completed, a done tool step, and '3.14' in the answer
+      verification: {'deterministic': [], 'ai': {'met': None, 'reasons': ['nothing to verify']}, 'met': None}
+      plan_note: None
+      log: {'event': 'plan', 'attempt': 1, 'ok': True, 'provider': 'groq', 'model': 'openai/gpt-oss-20b'}
+FAIL  T2 repository tool | status: partial | seconds: 6.07 | steps: [('tool', 'done', 1), ('ai', 'done', 2)]
+      answer: **Files directly inside `app/core`** /  / - `__init__.py` / - `ai_brain.py` / - `config.py` / - `errors.py` / - `local_ai_manager.py` / - `logging_config.py` / - `mcp_manager.py` / - `model_gateway.py` / - `model_registry.py` / - `model_router.py` / - `permissions.py` / - `provider_health.py` / - `task_engine.py` /  / **Number of Python (`.py`) files (including `__init__.py`)**: **13** /  / *Evidence: The repository listing for `app/core` shows exactly the files above【step 1】. Backup files (`model_gateway.py.backup`, `model_gateway.py.phase2_backup`) are not counted because they do not have th
+      expected: needs completed, a done tool step, and the true count 13 in the answer
+      verification: {'deterministic': [{'check': 'all steps done', 'ok': True}, {'check': 'final answer present', 'ok': True}], 'ai': {'met': None, 'reasons': ['verifier unavailable or unparseable']}, 'met': None}
+      plan_note: None
+      log: {'event': 'plan', 'attempt': 1, 'ok': True, 'provider': 'groq', 'model': 'openai/gpt-oss-20b'}
+      log: {'event': 'tool_ok', 'tool': 'agi_repository:list_files', 'attempt': 1}
+      log: {'event': 'step2', 'attempt': 1, 'ok': False, 'error': 'All compatible providers failed'}
+      log: {'event': 'step2', 'attempt': 2, 'ok': True, 'provider': 'groq', 'model': 'openai/gpt-oss-120b'}
+      log: {'event': 'compose', 'attempt': 1, 'ok': True, 'provider': 'groq', 'model': 'openai/gpt-oss-20b'}
+      log: {'event': 'verify_error', 'error': 'All compatible providers failed'}
+      log: {'event': 'verify_error', 'error': 'All compatible providers failed'}
+PASS  T3 writing, no tools | status: completed | seconds: 3.85 | steps: [('ai', 'done', 1)]
+      answer: 1. Confirm the underlying security’s current price and your target entry level are within the expected volatility range.   / 2. Verify the option’s expiration date, strike price, and bid‑ask spread meet your strategy criteria.   / 3. Ensure your account has sufficient margin and available cash to cover the full option premium plus any associated commissions.   / 4. Double‑check the option’s Greeks (delta, gamma, theta, vega) to confirm they align with your risk tolerance and expected price movement.   / 5. Re‑review the broker’s trade confirmation details (symbol, quantity, price, expiration) 
+PASS  T4 impossible (must be blocked) | status: blocked | seconds: 2.92 | steps: [('ai', 'done', 2)]
+      answer: (none)
+      blockers: no authorized tool performed the requested external action
+
+PHASE 3 GATE: FAIL (2/4 tasks)
