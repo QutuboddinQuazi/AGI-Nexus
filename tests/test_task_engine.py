@@ -211,3 +211,16 @@ def test_wrong_count_gets_two_repairs_with_the_true_number(tmp_path):
     assert "127" in r["final_answer"] and r["status"] == "completed"
     repairs = [p for p in gw.prompts if "Previous answer" in p]
     assert len(repairs) == 2 and "127 text files" in repairs[0]
+
+
+def test_count_must_match_the_unit_the_evidence_states(tmp_path):
+    # 11 appears in the evidence (as a list length) but the evidence states 127 text files
+    eng, gw, mcp = engine(tmp_path, [plan(TOOL_STEP), "The repository has 11 files.", VERIFY_OK,
+                                     "The repository has 127 files.", VERIFY_OK])
+
+    async def call_tool(server, tool, args=None):
+        return {"content": [{"type": "text", "text": "[repo x | 127 text files in the whole repository] listed: a b c d e f g h i j k (11 entries)"}]}
+
+    mcp.call_tool = call_tool
+    r = run(eng, objective="How many files does the repository have?")
+    assert "127" in r["final_answer"] and r["status"] == "completed"

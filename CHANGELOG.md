@@ -14,3 +14,4 @@
 - Phase 4 device run: G5 exposed a wrong file count accepted by the Task Engine's AI verifier; repo-intel tool wording made unambiguous (open item: deterministic number check in the Task Engine).
 - Phase 4 G5 fix: text-only system message + one retry when the provider rejects an imaginary tool call (HTTP 400 'Tool choice is none'); Task Engine now repairs answers that refuse despite tool evidence and answers whose file/line counts are not in the tool evidence (deterministic number check). 150 tests pass in the sandbox.
 - Phase 4 G5 fix 2: up to two repair rounds; when a count is not in the evidence, the repair prompt quotes the numbers the evidence really states. 151 tests pass in the sandbox.
+- Phase 4 G5 fix 3: planner told to use the fewest tools (no extra tool when one already answers); a count in the answer must match the number the evidence states for that unit (e.g. files), not just appear anywhere. 152 tests pass in the sandbox.

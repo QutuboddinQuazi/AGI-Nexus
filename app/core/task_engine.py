@@ -30,7 +30,7 @@ CLAIM_PASSIVE = re.compile(
 REFUSAL = re.compile(
     r"\b(?:i\s+(?:do\s*not|don['\u2019]t|cannot|can['\u2019]?t|am\s+unable\s+to|['\u2019]m\s+unable\s+to)|unable\s+to)\b"
     r"[^.\n]{0,80}\b(?:access|inspect|browse|analy[sz]e|open|read|view|check)\b", re.I)
-COUNT_CLAIM = re.compile(r"(?<![\d.,])(\d[\d,]*)\s+(?:\w+\s+)?(?:files?|lines?|tests?|functions?|items?)\b", re.I)
+COUNT_CLAIM = re.compile(r"(?<![\d.,])~?(\d[\d,]*)\s+(?:\w+\s+)?(files?|lines?|tests?|functions?|items?)\b", re.I)
 FACT_COUNT = re.compile(r"(?<![\d.,])~?\d[\d,]*\s+(?:\w+\s+)?(?:files?|lines?|tests?|functions?|items?)\b", re.I)
 EVIDENCE_NOTE = ("The evidence comes from tools the system already ran successfully: use it, and never say you "
                  "cannot access or inspect something the evidence already covers. ")
@@ -146,6 +146,9 @@ class TaskEngine:
             "You are the planner of an autonomous task engine. Reply with ONLY one JSON object.\n"
             f"Objective: {objective}\nUser acceptance criteria: {json.dumps(acceptance)}\n"
             f"Available tools (use ONLY these):\n{listing}\n"
+            "Plan the FEWEST steps that achieve the objective. Add a tool only if the objective needs it; if one "
+            "tool's description says it already answers the question, or the objective names a tool, use only "
+            "that tool and no other.\n"
             f"Use at most {max_steps} steps. Step kinds: 'tool' (fields server, tool, arguments) or "
             "'ai' (field goal). A step may have depends_on (list of step ids). External actions "
             "(orders, payments, emails, deletions, publishing) count only if a tool performs and "
@@ -283,8 +286,17 @@ class TaskEngine:
         if tool_ok:
             seen = " ".join(str(s.get("evidence") or "") for s in steps if s["status"] == "done") + " " + objective
             seen_nums = {n.replace(",", "") for n in re.findall(r"\d[\d,]*", seen)}
-            bad = sorted({m.group(1) for m in COUNT_CLAIM.finditer(final)
-                          if len(m.group(1).replace(",", "")) >= 2 and m.group(1).replace(",", "") not in seen_nums})
+            by_unit = {}
+            for m in COUNT_CLAIM.finditer(seen):
+                by_unit.setdefault(m.group(2).lower().rstrip("s"), set()).add(m.group(1).replace(",", ""))
+            bad = set()
+            for m in COUNT_CLAIM.finditer(final):
+                num, unit = m.group(1).replace(",", ""), m.group(2).lower().rstrip("s")
+                if len(num) < 2:
+                    continue
+                if (num not in by_unit[unit]) if unit in by_unit else (num not in seen_nums):
+                    bad.add(m.group(1))
+            bad = sorted(bad)
             if bad:
                 checks.append({"check": "numbers appear in the evidence", "ok": False, "fix": True,
                                "why": "numbers not found in the tool evidence: " + ", ".join(bad[:5])})
