@@ -73,9 +73,26 @@ def _short(value, n=EVIDENCE_CHARS):
     return s if len(s) <= n else s[:n] + "...[cut]"
 
 
-def _tool_names(listed):
+def _tool_items(listed):
     items = listed if isinstance(listed, list) else (listed or {}).get("tools", [])
-    return [(t.get("name"), t.get("description", "")) for t in items if isinstance(t, dict) and t.get("name")]
+    return [t for t in items if isinstance(t, dict) and t.get("name")]
+
+
+def _schema(tool):
+    sch = tool.get("inputSchema")
+    sch = sch if isinstance(sch, dict) else {}
+    props = sch.get("properties")
+    req = sch.get("required")
+    return (list(props) if isinstance(props, dict) else []), ([r for r in req if isinstance(r, str)] if isinstance(req, list) else [])
+
+
+def _tool_names(listed):
+    out = []
+    for t in _tool_items(listed):
+        props, req = _schema(t)
+        hint = (" Arguments: " + ", ".join(k + ("*" if k in req else "") for k in props)[:160] + " (* = required).") if props else ""
+        out.append((t.get("name"), str(t.get("description", "")) + hint))
+    return out
 
 
 class TaskEngine:
@@ -84,6 +101,7 @@ class TaskEngine:
         self.backoff = backoff
         self.store = Path(store_dir)
         self.max_attempts = max_attempts
+        self._required = {}
 
     # ---------- AI helpers ----------
     async def _ask(self, prompt, provider=None, model=None):
@@ -133,8 +151,11 @@ class TaskEngine:
             if not item.get("enabled", True):
                 continue
             try:
-                for tool, desc in _tool_names(await self.mcp.connect(name)):
+                listed = await self.mcp.connect(name)
+                for tool, desc in _tool_names(listed):
                     tools[f"{name}:{tool}"] = desc
+                for t in _tool_items(listed):
+                    self._required[f"{name}:{t['name']}"] = _schema(t)[1]
             except Exception as exc:
                 log.append({"event": "connector_unavailable", "server": name, "error": str(exc)[:150]})
         return tools
@@ -204,6 +225,19 @@ class TaskEngine:
             except PermissionDenied as exc:
                 out.update(error=str(exc), category="permission")
                 return out
+            args = dict(step["arguments"])
+            missing = [r for r in self._required.get(key, []) if args.get(r) in (None, "", [])]
+            if missing:
+                urls = list(dict.fromkeys(u.rstrip(".,;:") for u in re.findall(r"https?://[^\s\"'<>)]+", objective)))
+                if len(urls) == 1:
+                    for r in list(missing):
+                        if r in ("url", "repo", "link", "repository"):
+                            args[r] = urls[0]
+                            missing.remove(r)
+                if missing:
+                    out.update(error=f"tool {key} is missing required arguments: {', '.join(missing)}", category="bad_arguments")
+                    log.append({"event": "tool_error", "tool": key, "error": out["error"]})
+                    return out
             last = ""
             for attempt in range(1, self.max_attempts + 1):
                 out["attempts"] = attempt
@@ -211,7 +245,12 @@ class TaskEngine:
                     if attempt > 1:
                         await self.mcp.disconnect(step["server"])
                         await self.mcp.connect(step["server"])
-                    res = await self.mcp.call_tool(step["server"], step["tool"], step["arguments"])
+                    res = await self.mcp.call_tool(step["server"], step["tool"], args)
+                    if isinstance(res, dict) and res.get("isError"):
+                        msg = _short(" ".join(str(c.get("text", "")) for c in res.get("content", []) if isinstance(c, dict)) or res, 200)
+                        out.update(error=f"tool {key} reported an error: {msg}", category="tool_failure")
+                        log.append({"event": "tool_error", "tool": key, "attempt": attempt, "error": msg})
+                        return out
                     out.update(status="done", evidence=_short(res), error="", category="")
                     log.append({"event": "tool_ok", "tool": key, "attempt": attempt})
                     return out

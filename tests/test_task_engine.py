@@ -224,3 +224,45 @@ def test_count_must_match_the_unit_the_evidence_states(tmp_path):
     mcp.call_tool = call_tool
     r = run(eng, objective="How many files does the repository have?")
     assert "127" in r["final_answer"] and r["status"] == "completed"
+
+
+REPO_TOOL = {"id": 1, "kind": "tool", "goal": "analyze", "server": "agi_system", "tool": "system_status", "arguments": {}}
+
+
+def _schema_mcp(mcp, reply):
+    async def connect(name):
+        return [{"name": "system_status", "description": "d",
+                 "inputSchema": {"type": "object", "properties": {"url": {}, "refresh": {}}, "required": ["url"]}}]
+
+    async def call_tool(server, tool, args=None):
+        mcp.calls.append((server, tool, dict(args or {})))
+        return reply
+
+    mcp.connect, mcp.call_tool = connect, call_tool
+
+
+def test_missing_link_is_filled_from_the_objective(tmp_path):
+    eng, gw, mcp = engine(tmp_path, [plan(REPO_TOOL), "It has 127 files.", VERIFY_OK])
+    _schema_mcp(mcp, {"content": [{"type": "text", "text": "[repo x | 127 text files in the whole repository]"}]})
+    r = run(eng, objective="Analyze https://github.com/a/b and count files.")
+    assert mcp.calls and mcp.calls[0][2]["url"] == "https://github.com/a/b" and r["status"] == "completed"
+    assert any("Arguments: url*" in p for p in gw.prompts)
+
+
+def test_missing_argument_without_a_link_fails_clearly(tmp_path):
+    eng, _, mcp = engine(tmp_path, [plan(REPO_TOOL)])
+    _schema_mcp(mcp, {"content": []})
+    r = run(eng, objective="Analyze the repository and count files.")
+    assert mcp.calls == [] and r["status"] == "blocked" and "missing required arguments: url" in r["blockers"][0]
+
+
+def test_tool_reported_error_is_not_success(tmp_path):
+    eng, _, mcp = engine(tmp_path, [plan(TOOL_STEP)])
+
+    async def call_tool(server, tool, args=None):
+        return {"content": [{"type": "text", "text": "a GitHub repository link is required"}], "isError": True}
+
+    mcp.call_tool = call_tool
+    r = run(eng, objective="Check the system")
+    assert r["steps"][0]["status"] == "failed" and r["status"] == "blocked"
+    assert "link is required" in r["blockers"][0]
