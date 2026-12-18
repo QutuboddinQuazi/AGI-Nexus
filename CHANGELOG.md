@@ -8,4 +8,5 @@
 - AI: `scripts/ai_models.py [--auto]` lists the provider's real models and saves good chat models to .env (the default Groq model name had been retired).
 - Phase 2 gate: `scripts/phase2_check.py` (real AI + real MCP execution through the Brain + permission/negative tests). Real AI call verified on device (Groq, openai/gpt-oss-20b).
 - Phase 3 (v1): `app/core/task_engine.py` Task Completion Engine (plan, execute with retry ladder, verify + repair, honest report), `app/core/permissions.py`, routes `POST /tasks/run` and `GET /tasks/{id}`, gate script `scripts/phase3_check.py`. 98 tests pass in the sandbox.
+- Phase 3 gate PASSED on device (4/4) on 2026-12-17; engine hardened (tolerant JSON, `server:tool` names, rate-limit back-off, error detail). 102 tests pass in the sandbox.
 - Verified on device (Termux, Python 3.14): 81 tests passed before this change.

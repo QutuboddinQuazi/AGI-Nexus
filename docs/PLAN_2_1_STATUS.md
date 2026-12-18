@@ -10,4 +10,4 @@ Verified from this repository, not from memory. Tests: 81 passed on Linux (Pytho
 | Permanent MCP allowlist in Termux | Working (verified on device) | allowlist file created on the phone; 85 tests passed on Termux, Python 3.14 |
 | Repository Intelligence, live tick feed, options/Greeks, backtester, risk engine, broker adapters, Order Guard, Privacy mode, dashboard, learning | Not built | only batch-spec files exist |
 
-Phase 1 (stabilization): COMPLETE (2026-12-17). Phase 2 (AI, MCP, permissions): COMPLETE, 12/12 checks passed on the phone (`scripts/phase2_check.py`). Phase 3 (Task Completion Engine): v1 built, 98 tests pass in the sandbox; device gate `scripts/phase3_check.py` pending.
+Phase 1 (stabilization): COMPLETE (2026-12-17). Phase 2 (AI, MCP, permissions): COMPLETE, 12/12 checks passed on the phone (`scripts/phase2_check.py`). Phase 3 (Task Completion Engine): COMPLETE, 4/4 tasks passed on the phone (`scripts/phase3_check.py`: system tool, repository tool, writing, and an impossible order task correctly reported as blocked). Next: Phase 4 (Repository Intelligence: analysis).
