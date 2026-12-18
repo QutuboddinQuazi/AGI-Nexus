@@ -4,6 +4,7 @@ Understand -> Plan -> Execute (retry ladder) -> Verify (+1 repair) -> Report.
 A task is 'completed' only with verified evidence. Honest statuses:
 completed | partial | blocked. Never claims an external action without a tool.
 """
+import asyncio
 import json
 import re
 import time
@@ -68,8 +69,9 @@ def _tool_names(listed):
 
 
 class TaskEngine:
-    def __init__(self, gateway, mcp, store_dir="data/tasks", max_attempts=MAX_ATTEMPTS):
+    def __init__(self, gateway, mcp, store_dir="data/tasks", max_attempts=MAX_ATTEMPTS, backoff=2.0):
         self.gateway, self.mcp = gateway, mcp
+        self.backoff = backoff
         self.store = Path(store_dir)
         self.max_attempts = max_attempts
 
@@ -77,7 +79,9 @@ class TaskEngine:
     async def _ask(self, prompt, provider=None, model=None):
         res = await self.gateway.generate_with_fallback(prompt, preferred_provider=provider, preferred_model=model)
         if not res.get("success"):
-            raise EngineError(str(res.get("message") or "AI call failed"))
+            errs = res.get("errors") or []
+            detail = (" | " + str(errs[0].get("error", ""))[:180]) if errs and isinstance(errs[0], dict) else ""
+            raise EngineError(str(res.get("message") or "AI call failed") + detail)
         text = extract_text(res)
         if not text:
             raise EngineError("AI returned an empty answer")
@@ -89,6 +93,12 @@ class TaskEngine:
         cands = [(p, m) for p, prov in self.gateway.providers.items() for m in prov.models()]
         real = [c for c in cands if not c[0].startswith("mock")] or cands
         return real[(attempt - 1) % len(real)] if real else (None, None)
+
+    def _delay(self, err, attempt):
+        if not self.backoff:
+            return 0
+        rate = any(w in err.lower() for w in ("429", "rate", "limit", "too many", "quota"))
+        return self.backoff * (3 if rate else 1) * attempt
 
     async def _ask_retry(self, prompt, log, label):
         last = "unknown"
@@ -102,6 +112,8 @@ class TaskEngine:
             except EngineError as exc:
                 last = str(exc)
                 log.append({"event": label, "attempt": attempt, "ok": False, "error": last[:200]})
+                if attempt < self.max_attempts:
+                    await asyncio.sleep(self._delay(last, attempt))
         raise EngineError(f"{label} failed after {self.max_attempts} attempts: {last}")
 
     # ---------- tools ----------
@@ -140,9 +152,19 @@ class TaskEngine:
             for i, s in enumerate(raw[:max_steps], 1):
                 if not isinstance(s, dict) or s.get("kind") not in ("tool", "ai"):
                     continue
+                server, tool = str(s.get("server") or ""), str(s.get("tool") or "")
+                if s["kind"] == "tool" and f"{server}:{tool}" not in tools:
+                    for cand in (tool, server, f"{server}{tool}", tool.lstrip(":")):
+                        if cand in tools:
+                            server, tool = cand.split(":", 1)
+                            break
+                    else:
+                        same = [k for k in tools if k.split(":", 1)[1] == tool]
+                        if len(same) == 1:
+                            server, tool = same[0].split(":", 1)
                 steps.append({
                     "id": i, "kind": s["kind"], "goal": str(s.get("goal") or objective)[:300],
-                    "server": str(s.get("server") or ""), "tool": str(s.get("tool") or ""),
+                    "server": server, "tool": tool,
                     "arguments": s.get("arguments") if isinstance(s.get("arguments"), dict) else {},
                     "depends_on": [d for d in s.get("depends_on", []) if isinstance(d, int) and d < i]})
             if not steps:
@@ -204,11 +226,12 @@ class TaskEngine:
                   f"Final answer:\n{_short(final, 2500)}\n"
                   "met=true only if the final answer fully achieves the objective, every criterion holds and every "
                   "factual claim is supported by the evidence. An external action counts only if a tool confirmed it.")
-        for _ in range(2):
+        for attempt in range(1, 4):
             try:
                 text, _meta = await self._ask(prompt)
             except EngineError as exc:
-                log.append({"event": "verify_error", "error": str(exc)[:150]})
+                log.append({"event": "verify_error", "error": str(exc)[:200]})
+                await asyncio.sleep(self._delay(str(exc), attempt))
                 continue
             data = extract_json(text, "met")
             if data is not None and isinstance(data.get("met"), bool):

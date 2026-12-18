@@ -63,7 +63,7 @@ def run(engine, **task):
 
 def engine(tmp_path, script):
     gw, mcp = FakeGateway(script), FakeMCP()
-    return TaskEngine(gw, mcp, store_dir=str(tmp_path)), gw, mcp
+    return TaskEngine(gw, mcp, store_dir=str(tmp_path), backoff=0), gw, mcp
 
 
 def test_completed_only_with_tool_evidence_and_verification(tmp_path):
@@ -154,3 +154,24 @@ def test_extract_json_is_tolerant():
 def test_verifier_text_with_loose_json_still_counts(tmp_path):
     eng, _, _ = engine(tmp_path, [plan(AI_STEP), "answer", 'Verdict -> "met": true because fine'])
     assert run(eng, objective="Explain something")["status"] == "completed"
+
+
+def test_planner_tool_name_written_as_server_colon_tool_is_understood(tmp_path):
+    step = {"id": 1, "kind": "tool", "goal": "x", "server": "", "tool": "agi_system:system_status", "arguments": {}}
+    eng, _, mcp = engine(tmp_path, [plan(step), "Python 3.12", VERIFY_OK])
+    r = run(eng, objective="Which python version runs here?")
+    assert r["status"] == "completed" and mcp.calls == [("agi_system", "system_status")]
+    bare = dict(step, tool="system_status")
+    eng2, _, mcp2 = engine(tmp_path, [plan(bare), "Python 3.12", VERIFY_OK])
+    assert run(eng2, objective="Which python version runs here?")["status"] == "completed" and mcp2.calls
+
+
+def test_ai_error_detail_is_kept_in_the_report(tmp_path):
+    class Rate(FakeGateway):
+        async def generate_with_fallback(self, prompt, **kw):
+            return {"success": False, "message": "All compatible providers failed",
+                    "errors": [{"provider": "real", "error": "AI provider HTTP 429: rate limit"}]}
+    gw = Rate([])
+    eng = TaskEngine(gw, FakeMCP(), store_dir=str(tmp_path), backoff=0)
+    r = run(eng, objective="Explain something")
+    assert r["status"] == "blocked" and "429" in r["blockers"][0]

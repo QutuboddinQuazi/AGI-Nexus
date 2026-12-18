@@ -75,7 +75,9 @@ async def run():
         print(text)
         lines.append(text)
 
-    for name, task, check in TASKS:
+    for index, (name, task, check) in enumerate(TASKS):
+        if index:
+            await asyncio.sleep(8)  # stay under the free-tier rate limit
         try:
             r = await main.task_engine.run(task)
         except Exception as exc:
