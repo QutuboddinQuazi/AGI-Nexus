@@ -142,3 +142,15 @@ def test_permission_tiers():
         authorize("broker", "place_order")
     assert authorize("broker", "place_order", ["broker:place_order"]) == 2
     assert extract_json('noise {"a": 1} tail') == {"a": 1} and extract_json("none") is None
+
+
+def test_extract_json_is_tolerant():
+    assert extract_json('```json\n{"met": true, "reasons": []}\n``` {done}', "met") == {"met": True, "reasons": []}
+    assert extract_json('{x} then {"steps": [1]} and {"other": 2}', "steps") == {"steps": [1]}
+    assert extract_json('{"other": 2}', "steps") is None
+    assert extract_json("[1,2]") is None
+
+
+def test_verifier_text_with_loose_json_still_counts(tmp_path):
+    eng, _, _ = engine(tmp_path, [plan(AI_STEP), "answer", 'Verdict -> "met": true because fine'])
+    assert run(eng, objective="Explain something")["status"] == "completed"

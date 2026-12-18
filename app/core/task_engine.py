@@ -36,17 +36,25 @@ def extract_text(ai):
     return r.strip() if isinstance(r, str) else ""
 
 
-def extract_json(text):
+_DECODER = json.JSONDecoder()
+
+
+def extract_json(text, key=None):
+    """First JSON object in text (optionally one that contains `key`); tolerant of fences/chatter."""
     if not isinstance(text, str):
         return None
-    a, b = text.find("{"), text.rfind("}")
-    if a < 0 or b <= a:
-        return None
-    try:
-        data = json.loads(text[a:b + 1])
-    except ValueError:
-        return None
-    return data if isinstance(data, dict) else None
+    fallback, i = None, text.find("{")
+    while i != -1:
+        try:
+            obj, _ = _DECODER.raw_decode(text, i)
+            if isinstance(obj, dict):
+                if key is None or key in obj:
+                    return obj
+                fallback = fallback or obj
+        except ValueError:
+            pass
+        i = text.find("{", i + 1)
+    return None if key is not None else fallback
 
 
 def _short(value, n=EVIDENCE_CHARS):
@@ -125,7 +133,7 @@ class TaskEngine:
         note = None
         try:
             text, _ = await self._ask_retry(prompt, log, "plan")
-            data = extract_json(text)
+            data = extract_json(text, "steps")
             steps = []
             raw = (data or {}).get("steps")
             raw = raw if isinstance(raw, list) else []
@@ -202,9 +210,13 @@ class TaskEngine:
             except EngineError as exc:
                 log.append({"event": "verify_error", "error": str(exc)[:150]})
                 continue
-            data = extract_json(text)
+            data = extract_json(text, "met")
             if data is not None and isinstance(data.get("met"), bool):
                 return {"met": data["met"], "reasons": [str(r)[:200] for r in data.get("reasons", [])][:5]}
+            m = re.search(r'"met"\s*:\s*(true|false)', text, re.I)
+            if m:
+                return {"met": m.group(1).lower() == "true", "reasons": ["parsed loosely from verifier text"]}
+            log.append({"event": "verify_unparseable", "sample": text[:120]})
         return {"met": None, "reasons": ["verifier unavailable or unparseable"]}
 
     def _deterministic(self, objective, steps, final):
@@ -311,7 +323,7 @@ class TaskEngine:
         report = {
             "task_id": task_id, "status": status, "objective": objective, "understanding": understanding,
             "plan_note": note, "acceptance": criteria,
-            "steps": [{k: v for k, v in s.items() if k not in ("key", "full")} for s in steps],
+            "steps": [{k: v for k, v in s.items() if k != "full"} for s in steps],
             "final_answer": final if status != "blocked" else (final if not hard else ""),
             "verification": verification, "blockers": blockers, "remaining": remaining,
             "seconds": round(time.time() - started, 2), "log": log[-30:]}
