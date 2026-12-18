@@ -14,5 +14,12 @@
       "system"
     ],
     "enabled": true
+  },
+  "agi_repo_intel": {
+    "command": [
+      "/data/data/com.termux/files/usr/bin/python3.14",
+      "/data/data/com.termux/files/home/AGI-Nexus/app/mcp_servers/repo_intel_server.py"
+    ],
+    "enabled": true
   }
 }

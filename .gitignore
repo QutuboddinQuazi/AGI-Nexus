@@ -40,3 +40,6 @@ data/mcp/allowlist.json
 
 # task reports (runtime)
 data/tasks/
+
+# downloaded repository snapshots (Phase 4 cache)
+data/repos/

@@ -11,6 +11,12 @@ TOOL_TIERS = {
     "agi_system:project_summary": TIER_FREE,
     "agi_repository:list_files": TIER_FREE,
     "agi_repository:read_file": TIER_FREE,
+    # Phase 4 Repository Intelligence: download public repos and analyse statically (D-016).
+    "agi_repo_intel:analyze_repo": TIER_FREE,
+    "agi_repo_intel:repo_card": TIER_FREE,
+    "agi_repo_intel:search_repo": TIER_FREE,
+    "agi_repo_intel:read_excerpt": TIER_FREE,
+    "agi_repo_intel:list_repos": TIER_FREE,
 }
 
 
