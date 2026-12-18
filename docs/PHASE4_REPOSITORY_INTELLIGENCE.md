@@ -38,3 +38,4 @@ First device run (2026-12-18): G1-G4 passed; G5 failed once because the AI plann
 the answer used the wrong number (11 instead of 126) while the Task Engine still reported `completed`: its AI verifier
 is not a reliable number checker. Fix here: clearer tool wording. Open item for the Task Engine: check numbers
 deterministically against tool evidence.
+Second device run (2026-12-19): all 5 gates passed (G5 after Task Engine fixes: fewest-tools planning, tool arguments shown to the planner, tool-reported errors are failures, count claims checked against the evidence).
