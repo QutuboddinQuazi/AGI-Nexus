@@ -30,7 +30,9 @@ REPO_PROP = {"type": "string", "description": "GitHub link (https://github.com/o
 TOOLS = [
     {"name": "analyze_repo",
      "description": "Download a PUBLIC GitHub repository and statically analyse it (nothing is executed). "
-                   "Returns a compact repo card: license, languages, entry points, dependencies, key files, risk signals.",
+                   "Returns a compact repo card: license, languages, entry points, dependencies, key files, risk signals. "
+                   "One call already answers questions about the main language, total number of files, license, "
+                   "dependencies and secrets; no other tool is needed for those.",
      "inputSchema": {"type": "object", "properties": {
          "url": REPO_PROP, "refresh": {"type": "boolean"}, "max_chars": {"type": "integer"}},
          "required": ["url"]}},
@@ -86,7 +88,7 @@ def analyze_repo(args):
     if job["state"] == "error":
         raise RepoError(job["error"])
     out = job["out"]
-    note = (f"[repo {out['repo']} | {'from cache' if out['cached'] else 'fresh'} | {out['files']} files | "
+    note = (f"[repo {out['repo']} | {'from cache' if out['cached'] else 'fresh'} | {out['files']} text files in the whole repository | "
             f"main language {out['primary_language'] or 'n/a'} | license {out['license']} | "
             f"possible secrets {out['secrets_found']} | source {out['raw_chars']} chars -> card {out['card_chars']} chars]")
     return result(note + "\n" + out["card"])

@@ -11,3 +11,4 @@
 - Phase 3 gate PASSED on device (4/4) on 2026-12-17; engine hardened (tolerant JSON, `server:tool` names, rate-limit back-off, error detail). 102 tests pass in the sandbox.
 - Verified on device (Termux, Python 3.14): 81 tests passed before this change.
 - Phase 4 (Repository Intelligence, analysis): `app/repo_intel/` (safe GitHub fetch, hardened extraction, static analyzer, compact repo card, search, excerpts), MCP server `app/mcp_servers/repo_intel_server.py` (connector `agi_repo_intel`, tier 0), `scripts/phase4_check.py`, `tests/test_repo_intel.py`; `data/repos/` is git-ignored. 145 tests pass in the sandbox; device gate pending.
+- Phase 4 device run: G5 exposed a wrong file count accepted by the Task Engine's AI verifier; repo-intel tool wording made unambiguous (open item: deterministic number check in the Task Engine).

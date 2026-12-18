@@ -34,3 +34,7 @@ Repository text is shown as "untrusted" and AI-directed instructions found insid
 Non-Python symbols are approximate; no call graph yet; hub ranking is Python-only; signals are hints, not verdicts;
 license detection is a keyword guess (not legal advice); injection hints are English-only; a slow download answers
 "still running" after ~10 s (MCP client timeout is 15 s) and the call must be repeated.
+First device run (2026-12-18): G1-G4 passed; G5 failed once because the AI planner added an unneeded second tool and
+the answer used the wrong number (11 instead of 126) while the Task Engine still reported `completed`: its AI verifier
+is not a reliable number checker. Fix here: clearer tool wording. Open item for the Task Engine: check numbers
+deterministically against tool evidence.

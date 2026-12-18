@@ -60,7 +60,7 @@ def render_card(summary, index, max_chars=DEFAULT_CARD_CHARS):
     ]
     if summary.get("description"):
         head.append("About: " + _clip(summary["description"], 300))
-    head.append(f"Size: {summary.get('files', 0)} text files, ~{summary.get('loc', 0)} lines. "
+    head.append(f"Size: {summary.get('files', 0)} text files in the whole repository, ~{summary.get('loc', 0)} lines. "
                 f"Main language: {summary.get('primary_language') or 'n/a'}. Mix: {lang_text or 'n/a'}")
     if summary.get("entry_points"):
         head.append("Entry points: " + ", ".join(_clip(e, 60) for e in summary["entry_points"][:6]))
