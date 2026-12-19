@@ -1,0 +1,80 @@
+"""Session recorder (Phase 6 exit gate, batch 2b): runs any FeedAdapter through the FeedGuard into the TickStore, keeps
+the numbers that show how good the feed really was, and proves the recording replays identically.
+`sample()` must also be called while no tick arrives (a sleep hook), otherwise an outage would never be seen."""
+import statistics
+from datetime import timedelta
+
+from app.market_data.replay import digest, replay
+
+
+class SessionRecorder:
+    def __init__(self, store, guard, flush_every=200, flush_seconds=5.0):
+        self.store, self.guard = store, guard
+        self.store_before = store.count()       # a restarted recording adds to an existing file
+        self.flush_every, self.flush_seconds = flush_every, timedelta(seconds=flush_seconds)
+        self.buf, self.last_flush = [], None
+        self.seen = self.accepted = self.inserted = 0
+        self.per_symbol, self.transitions = {}, []
+        self.last_accept, self.max_gap = None, (0.0, None)
+        self.first_ts = self.last_ts = self.last_time = None
+
+    def _flush(self, now):
+        if self.buf:
+            self.inserted += self.store.append_many(self.buf)
+            self.buf = []
+        self.last_flush = now
+
+    def sample(self, now):
+        """Look at the guard state at `now` (call it on every poll, also when nothing arrived)."""
+        self.last_time = now
+        state = self.guard.status(now)["state"]
+        if not self.transitions or self.transitions[-1][1] != state:
+            self.transitions.append((now, state))
+        return state
+
+    def ingest(self, arrival, tick):
+        self.seen += 1
+        if self.guard.observe(tick, arrival) == "ok":
+            self.accepted += 1
+            self.buf.append(tick)
+            self.per_symbol[tick.symbol] = self.per_symbol.get(tick.symbol, 0) + 1
+            self.first_ts = self.first_ts or tick.timestamp
+            self.last_ts = tick.timestamp
+            if self.last_accept is not None:
+                gap = (arrival - self.last_accept).total_seconds()
+                if gap > self.max_gap[0]:
+                    self.max_gap = (gap, arrival)
+            self.last_accept = arrival
+        if self.last_flush is None:
+            self.last_flush = arrival
+        if len(self.buf) >= self.flush_every or arrival - self.last_flush >= self.flush_seconds:
+            self._flush(arrival)
+        self.sample(arrival)
+
+    def run(self, feed):
+        try:
+            for arrival, tick in feed.ticks():
+                self.ingest(arrival, tick)
+        finally:
+            self._flush(self.last_time)
+
+    def summary(self, end=None):
+        """Call after run(). Replays the store twice: same count and same SHA-256 = deterministic recording."""
+        self._flush(end or self.last_time)
+        end = end or self.last_time
+        secs = {}
+        for (t0, s), nxt in zip(self.transitions, self.transitions[1:] + [(end, None)]):
+            if nxt[0] is not None and t0 is not None:
+                secs[s] = secs.get(s, 0.0) + max(0.0, (nxt[0] - t0).total_seconds())
+        d1, d2 = digest(replay(self.store)), digest(replay(self.store))
+        n_store = self.store.count()
+        counts = sorted(self.per_symbol.values())
+        return {"seen": self.seen, "accepted": self.accepted, "inserted": self.inserted, "store_count": n_store,
+                "quarantined": dict(self.guard.quarantined),
+                "transitions": [(t.isoformat(timespec="seconds"), s) for t, s in self.transitions],
+                "seconds_in_state": {k: round(v, 1) for k, v in secs.items()},
+                "max_gap_s": round(self.max_gap[0], 1), "max_gap_at": self.max_gap[1].isoformat(timespec="seconds") if self.max_gap[1] else None,
+                "symbols_with_ticks": len(counts), "ticks_per_symbol_median": statistics.median(counts) if counts else 0,
+                "first_tick": self.first_ts.isoformat(timespec="seconds") if self.first_ts else None,
+                "last_tick": self.last_ts.isoformat(timespec="seconds") if self.last_ts else None,
+                "replay_identical": d1 == d2 and n_store == self.store_before + self.inserted and n_store > 0, "replay_sha256": d1}

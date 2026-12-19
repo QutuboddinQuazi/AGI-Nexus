@@ -1,0 +1,103 @@
+"""Record a trading session from the official NSE MCP polled quotes (no credentials) and prove it replays identically.
+This is the Phase 6 exit-gate recording (polled snapshots, NOT exchange tick-by-tick).
+  .venv/bin/python scripts/phase6_record_session.py --minutes 3      # short trial
+  .venv/bin/python scripts/phase6_record_session.py                  # whole session, waits for 09:15, stops at 15:30"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+os.chdir(ROOT)
+sys.path.insert(0, str(ROOT))
+
+from app.market_data import holidays as hol, universe  # noqa: E402
+from app.market_data.feed import PollingQuoteFeed  # noqa: E402
+from app.market_data.feed_guard import FeedGuard  # noqa: E402
+from app.market_data.recorder import SessionRecorder  # noqa: E402
+from app.market_data.session import IST, MARKET, is_trading_day, load_holidays, session_bounds  # noqa: E402
+from app.market_data.tick_store import TickStore  # noqa: E402
+from app.market_intelligence.nse_mcp_client import NSEMCPClient  # noqa: E402
+
+
+def wake(on):
+    if shutil.which("termux-wake-lock"):
+        subprocess.run(["termux-wake-lock" if on else "termux-wake-unlock"], check=False)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--minutes", type=float, default=None, help="trial length; omit for the whole session")
+    ap.add_argument("--symbols", default="", help="comma list; default = the 50 Nifty stocks in force today")
+    ap.add_argument("--poll", type=float, default=1.0)
+    a = ap.parse_args()
+    now, holidays = datetime.now(IST), load_holidays()
+    day = now.date()
+    if not is_trading_day(day, holidays):
+        print(f"Today ({now:%a %d %b}) is not a trading day. Run this on a trading day.")
+        return 0
+    start, end = session_bounds(day)
+    if now >= end:
+        print("The session is already over for today.")
+        return 0
+    if not holidays:
+        print("NOTE holiday list not loaded (weekdays assumed open); run scripts/phase6_holidays.py once.")
+    symbols = [s.strip().upper() for s in a.symbols.split(",") if s.strip()] or [r["Symbol"] for r in universe.active_rows(day)]
+    full = a.minutes is None
+    if now < start:
+        print(f"Waiting for 09:15 IST ({(start - now).total_seconds() / 60:.0f} min)...")
+        while datetime.now(IST) < start:
+            time.sleep(5)
+        now = datetime.now(IST)
+    stop = end if full else min(end, now + timedelta(minutes=a.minutes))
+    db = f"data/ticks/session_{day:%Y%m%d}{'' if full else '_trial'}.db"
+    store, guard = TickStore(db), FeedGuard(holidays=holidays)
+    rec = SessionRecorder(store, guard)
+    client = NSEMCPClient()
+    nxt = [now]
+
+    def hook(seconds):                       # runs once per poll cycle, also when nothing arrives
+        t = datetime.now(IST)
+        st = rec.sample(t)
+        if t >= nxt[0]:
+            print(f"{t:%H:%M} IST  state={st}  ticks stored~{rec.accepted}  quarantined={sum(guard.quarantined.values())}", flush=True)
+            nxt[0] = t + timedelta(minutes=5)
+        time.sleep(seconds)
+
+    feed = PollingQuoteFeed(client, symbols, poll_seconds=a.poll, stop_at=stop, sleep=hook)
+    print(f"Recording {len(symbols)} stocks until {stop:%H:%M} IST into {db}. Keep Termux open and the phone awake/charging.", flush=True)
+    wake(True)
+    t0, interrupted = time.time(), False
+    try:
+        rec.run(feed)
+    except KeyboardInterrupt:
+        interrupted = True
+    finally:
+        wake(False)
+    end_t = datetime.now(IST)
+    s = rec.summary(end_t)
+    cycle = (time.time() - t0) / feed.polls if feed.polls else float("nan")
+    err_rate = len(feed.errors) / max(1, feed.polls * len(symbols))
+    covers = bool(s["first_tick"] and s["last_tick"] and s["first_tick"][11:16] <= "09:20" and s["last_tick"][11:16] >= "15:25")
+    verdict = ("EXIT GATE PASS" if full and not interrupted and s["replay_identical"] and covers and err_rate < 0.05 else
+               "EXIT GATE FAIL" if full else "TRIAL " + ("PASS" if s["replay_identical"] else "FAIL"))
+    lines = [f"Phase 6 session recording {day} - {verdict}",
+             f"source: NSE MCP polled quotes (not exchange tick-by-tick); {len(symbols)} stocks; poll {a.poll}s; interrupted={interrupted}",
+             f"polls: {feed.polls}; one full cycle over all stocks took {cycle:.1f}s on average; quote errors {len(feed.errors)} ({err_rate:.1%}), e.g. {feed.errors[:2]}",
+             f"ticks seen {s['seen']}, accepted {s['accepted']}, stored {s['store_count']}, quarantined {s['quarantined']}",
+             f"stocks with ticks {s['symbols_with_ticks']}/{len(symbols)}; median ticks per stock {s['ticks_per_symbol_median']}",
+             f"first tick {s['first_tick']}, last tick {s['last_tick']}; longest gap between good ticks {s['max_gap_s']}s at {s['max_gap_at']}",
+             f"guard seconds per state {s['seconds_in_state']}; state changes {len(s['transitions'])}: {s['transitions'][:12]}",
+             f"replay twice identical: {s['replay_identical']} (sha256 {s['replay_sha256'][:16]}...); db {db}"]
+    Path("reports").mkdir(exist_ok=True)
+    Path(f"reports/phase6_session_{day:%Y%m%d}{'' if full else '_trial'}.txt").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    return 0 if verdict.endswith("PASS") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
