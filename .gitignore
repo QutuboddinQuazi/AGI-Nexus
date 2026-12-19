@@ -43,3 +43,6 @@ data/tasks/
 
 # downloaded repository snapshots (Phase 4 cache)
 data/repos/
+
+# stored tool outputs (runtime)
+data/outputs/

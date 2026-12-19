@@ -9,6 +9,7 @@
 - Phase 2 gate: `scripts/phase2_check.py` (real AI + real MCP execution through the Brain + permission/negative tests). Real AI call verified on device (Groq, openai/gpt-oss-20b).
 - Phase 3 (v1): `app/core/task_engine.py` Task Completion Engine (plan, execute with retry ladder, verify + repair, honest report), `app/core/permissions.py`, routes `POST /tasks/run` and `GET /tasks/{id}`, gate script `scripts/phase3_check.py`. 98 tests pass in the sandbox.
 - Phase 3 gate PASSED on device (4/4) on 2026-12-17; engine hardened (tolerant JSON, `server:tool` names, rate-limit back-off, error detail). 102 tests pass in the sandbox.
+- Phase 5 (batch 1): `app/capabilities/` (history_compressor, output_store, independence checks, registry), specs in `capabilities/specs/`, gate `scripts/phase5_check.py` (dry run 5/5 in the sandbox; device run pending), `pytest.ini`.
 - Verified on device (Termux, Python 3.14): 81 tests passed before this change.
 - Phase 4 (Repository Intelligence, analysis): `app/repo_intel/` (safe GitHub fetch, hardened extraction, static analyzer, compact repo card, search, excerpts), MCP server `app/mcp_servers/repo_intel_server.py` (connector `agi_repo_intel`, tier 0), `scripts/phase4_check.py`, `tests/test_repo_intel.py`; `data/repos/` is git-ignored. 145 tests pass in the sandbox; device gate pending.
 - Phase 4 device run: G5 exposed a wrong file count accepted by the Task Engine's AI verifier; repo-intel tool wording made unambiguous (open item: deterministic number check in the Task Engine).
