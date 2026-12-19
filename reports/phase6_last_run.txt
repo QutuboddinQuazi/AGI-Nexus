@@ -1,0 +1,8 @@
+Phase 6 gate (batch 1) - 2026-12-19 21:28
+PASS  G1 official Nifty 50 list - 50/50 stocks identified from https://nsearchives.nseindia.com/content/indices/ind_nifty50list.csv; identical to the stored list
+PASS  G2 record + replay 50 stocks - 60000 ticks, ingest 16,565/s, replay 9,582/s, replay identical: True (live need is about 100-500/s)
+PASS  G3 candles vs independent recomputation - 10 bars, mismatches 0, gap minutes [2], expected [2] (outage 120s-215s)
+PASS  G4 feed guard (outage + bad ticks) - state path ['ok', 'idle', 'ok', 'recovering', 'ok']; during outage: stale, trades allowed False; quarantined {'invalid': 1, 'price_jump': 1, 'out_of_order': 1}
+PASS  G5 session rules (IST) - 09:15-15:30 market, scan/new trades until 15:15, weekends closed; holiday list: not loaded (UNVERIFIED, weekdays assumed open)
+
+PHASE 6 GATE (batch 1): PASS (5/5 checks)
