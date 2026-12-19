@@ -1,0 +1,8 @@
+Phase 5 gate - 2026-12-19 14:19 - Android armv8l Python 3.14.10
+PASS  G1 history_compressor - 39198->3206 tokens (91.8% saved), steps ['trim_tool_outputs', 'drop_duplicates', 'summarize_old_turns', 'shorten_summary']
+PASS  G2 output_store - 379416 chars stored, stub 147 chars, fts=True:ok, fts=False:ok
+PASS  G3 independence - third_party=[] network=[] offline_run=ok
+PASS  G4 not a copy - shared 8-token windows with the originals: {'history_compressor': 0.0, 'output_store': 0.0} (limit 0.10); originals scanned: 147 files
+PASS  G5 registry - capabilities/registry.json written
+
+PHASE 5 GATE: PASS (5/5 checks)

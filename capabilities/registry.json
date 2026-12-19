@@ -1,0 +1,75 @@
+{
+ "capabilities": [
+  {
+   "name": "history_compressor",
+   "version": "1.0",
+   "status": "verified",
+   "source": {
+    "url": "https://github.com/StuckInTheNet/tokensqueeze",
+    "license_guess": "MIT",
+    "policy": "ideas only, independent implementation, no code copied; credit kept in the spec"
+   },
+   "spec": "capabilities/specs/history_compressor.md",
+   "native_modules": [
+    "app/capabilities/history_compressor.py",
+    "app/capabilities/tokens.py"
+   ],
+   "tests": [
+    "tests/test_capabilities.py"
+   ],
+   "independence": {
+    "static": {
+     "ok": true,
+     "third_party": [],
+     "network": [],
+     "dynamic_imports": [],
+     "own_modules": [
+      "app.capabilities.tokens"
+     ]
+    },
+    "offline_run": true,
+    "similarity_with_originals": 0.0,
+    "similarity_limit": 0.1
+   },
+   "verified_on": "Android armv8l Python 3.14.10",
+   "integrated_in": [],
+   "notes": "not yet connected to the Task Engine",
+   "updated": "2026-12-19"
+  },
+  {
+   "name": "output_store",
+   "version": "1.0",
+   "status": "verified",
+   "source": {
+    "url": "https://github.com/mksglu/context-mode",
+    "license_guess": "ELv2",
+    "policy": "ideas only, independent implementation, no code copied; credit kept in the spec"
+   },
+   "spec": "capabilities/specs/output_store.md",
+   "native_modules": [
+    "app/capabilities/output_store.py"
+   ],
+   "tests": [
+    "tests/test_capabilities.py"
+   ],
+   "independence": {
+    "static": {
+     "ok": true,
+     "third_party": [],
+     "network": [],
+     "dynamic_imports": [],
+     "own_modules": [
+      "app.capabilities.tokens"
+     ]
+    },
+    "offline_run": true,
+    "similarity_with_originals": 0.0,
+    "similarity_limit": 0.1
+   },
+   "verified_on": "Android armv8l Python 3.14.10",
+   "integrated_in": [],
+   "notes": "not yet connected to the Task Engine",
+   "updated": "2026-12-19"
+  }
+ ]
+}
