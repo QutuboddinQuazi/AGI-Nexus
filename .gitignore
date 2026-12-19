@@ -46,3 +46,7 @@ data/repos/
 
 # stored tool outputs (runtime)
 data/outputs/
+
+# recorded ticks and official-list downloads (runtime)
+data/ticks/
+data/market_intelligence/official/
