@@ -9,7 +9,9 @@ Verified from this repository, not from memory. Tests: 81 passed on Linux (Pytho
 | Real AI response | Working (verified on device) | Groq, openai/gpt-oss-20b, 0.69 s, replied correctly |
 | Permanent MCP allowlist in Termux | Working (verified on device) | allowlist file created on the phone; 85 tests passed on Termux, Python 3.14 |
 | Repository Intelligence: analysis (Phase 4) | Working (verified on device) | gate PASS 5/5 on the phone on 2026-12-19 (`scripts/phase4_check.py`); 155 tests pass in sandbox |
-| Capability Development (Phase 5, batch 1): history_compressor, output_store | Built; device gate pending | 5/5 in the sandbox dry run (`scripts/phase5_check.py`); not yet connected to the Task Engine |
+| Capability Development (Phase 5, batch 1): history_compressor, output_store | Working (verified on device) | gate 5/5 on the phone (Android, Python 3.14.10, 2026-12-19); registry shows both `verified`; similarity with originals 0.0; not yet connected to the Task Engine |
 | Live tick feed, options/Greeks, backtester, risk engine, broker adapters, Order Guard, Privacy mode, dashboard, learning | Not built | only batch-spec files exist |
 
 Phase 1 (stabilization): COMPLETE (2026-12-17). Phase 2 (AI, MCP, permissions): COMPLETE, 12/12 checks passed on the phone (`scripts/phase2_check.py`). Phase 3 (Task Completion Engine): COMPLETE, 4/4 tasks passed on the phone (`scripts/phase3_check.py`: system tool, repository tool, writing, and an impossible order task correctly reported as blocked). Phase 4 (Repository Intelligence: analysis): COMPLETE, gate 5/5 passed on the phone (2026-12-19), see `docs/PHASE4_REPOSITORY_INTELLIGENCE.md`. Next: Phase 5, to be started only from the exact definition in the Plan 2.1 Master Roadmap.
+
+Phase 5 (Capability Development): COMPLETE per the roadmap exit gate (native capability built, independent of the original repo and offline, registered). Open follow-ups: connect to the Task Engine with owner approval; rebuild useful parts of the trader-india and sectoral-intraday packages. Next: Phase 6 (Market Data Foundation).
