@@ -1,7 +1,8 @@
 """Record a trading session from the official NSE MCP polled quotes (no credentials) and prove it replays identically.
 This is the Phase 6 exit-gate recording (polled snapshots, NOT exchange tick-by-tick).
   .venv/bin/python scripts/phase6_record_session.py --minutes 3      # short trial
-  .venv/bin/python scripts/phase6_record_session.py                  # whole session, waits for 09:15, stops at 15:30"""
+  .venv/bin/python scripts/phase6_record_session.py                  # whole session, waits for 09:15, stops at 15:30
+  add  --source angelone  to record the Angel One live feed instead (after scripts/phase6_angelone.py setup)"""
 import argparse
 import os
 import shutil
@@ -34,6 +35,7 @@ def main():
     ap.add_argument("--minutes", type=float, default=None, help="trial length; omit for the whole session")
     ap.add_argument("--symbols", default="", help="comma list; default = the 50 Nifty stocks in force today")
     ap.add_argument("--poll", type=float, default=1.0)
+    ap.add_argument("--source", choices=["nse", "angelone"], default="nse")
     a = ap.parse_args()
     now, holidays = datetime.now(IST), load_holidays()
     day = now.date()
@@ -54,21 +56,43 @@ def main():
             time.sleep(5)
         now = datetime.now(IST)
     stop = end if full else min(end, now + timedelta(minutes=a.minutes))
-    db = f"data/ticks/session_{day:%Y%m%d}{'' if full else '_trial'}.db"
+    db = f"data/ticks/session_{day:%Y%m%d}{'' if a.source == 'nse' else '_angelone'}{'' if full else '_trial'}.db"
     store, guard = TickStore(db), FeedGuard(holidays=holidays)
     rec = SessionRecorder(store, guard)
-    client = NSEMCPClient()
     nxt = [now]
 
-    def hook(seconds):                       # runs once per poll cycle, also when nothing arrives
-        t = datetime.now(IST)
-        st = rec.sample(t)
+    def say(t):
         if t >= nxt[0]:
-            print(f"{t:%H:%M} IST  state={st}  ticks stored~{rec.accepted}  quarantined={sum(guard.quarantined.values())}", flush=True)
+            print(f"{t:%H:%M} IST  state={rec.sample(t)}  ticks stored~{rec.accepted}  quarantined={sum(guard.quarantined.values())}", flush=True)
             nxt[0] = t + timedelta(minutes=5)
+
+    def hook(seconds):                       # runs once per poll cycle / reconnect wait, also when nothing arrives
+        t = datetime.now(IST)
+        rec.sample(t)
+        say(t)
         time.sleep(seconds)
 
-    feed = PollingQuoteFeed(client, symbols, poll_seconds=a.poll, stop_at=stop, sleep=hook)
+    def idle(t):                             # websocket loop: called about once a second, also when nothing arrives
+        rec.sample(t)
+        say(t)
+
+    if a.source == "angelone":
+        from app.market_data import angelone as ao
+        creds = ao.load_credentials()
+        if not creds:
+            print("No Angel One credentials saved. Run: .venv/bin/python scripts/phase6_angelone.py setup")
+            return 1
+        try:
+            by_token, missing = ao.map_tokens(ao.fetch_instruments(), symbols)
+        except Exception as exc:
+            print("Could not load the Angel One instrument list:", type(exc).__name__, str(exc)[:80])
+            return 1
+        if missing:
+            print("No Angel One token for:", missing, "- fix or pass --symbols without them.")
+            return 1
+        feed = ao.AngelOneFeed(creds, by_token, stop_at=stop, on_idle=idle, sleep=hook)
+    else:
+        feed = PollingQuoteFeed(NSEMCPClient(), symbols, poll_seconds=a.poll, stop_at=stop, sleep=hook)
     print(f"Recording {len(symbols)} stocks until {stop:%H:%M} IST into {db}. Keep Termux open and the phone awake/charging.", flush=True)
     wake(True)
     t0, interrupted = time.time(), False
@@ -80,14 +104,17 @@ def main():
         wake(False)
     end_t = datetime.now(IST)
     s = rec.summary(end_t)
-    cycle = (time.time() - t0) / feed.polls if feed.polls else float("nan")
-    err_rate = len(feed.errors) / max(1, feed.polls * len(symbols))
+    work = feed.packets if a.source == "angelone" else feed.polls * len(symbols)
+    cycle = (time.time() - t0) / feed.polls if a.source == "nse" and feed.polls else float("nan")
+    err_rate = len(feed.errors) / max(1, work)
     covers = bool(s["first_tick"] and s["last_tick"] and s["first_tick"][11:16] <= "09:20" and s["last_tick"][11:16] >= "15:25")
     verdict = ("EXIT GATE PASS" if full and not interrupted and s["replay_identical"] and covers and err_rate < 0.05 else
                "EXIT GATE FAIL" if full else "TRIAL " + ("PASS" if s["replay_identical"] else "FAIL"))
     lines = [f"Phase 6 session recording {day} - {verdict}",
-             f"source: NSE MCP polled quotes (not exchange tick-by-tick); {len(symbols)} stocks; poll {a.poll}s; interrupted={interrupted}",
-             f"polls: {feed.polls}; one full cycle over all stocks took {cycle:.1f}s on average; quote errors {len(feed.errors)} ({err_rate:.1%}), e.g. {feed.errors[:2]}",
+             (f"source: NSE MCP polled quotes (not exchange tick-by-tick); {len(symbols)} stocks; poll {a.poll}s; interrupted={interrupted}"
+              if a.source == "nse" else f"source: Angel One SmartAPI websocket (QUOTE mode, NSE cash); {len(symbols)} stocks; interrupted={interrupted}"),
+             (f"polls: {feed.polls}; one full cycle over all stocks took {cycle:.1f}s on average; quote errors {len(feed.errors)} ({err_rate:.1%}), e.g. {feed.errors[:2]}"
+              if a.source == "nse" else f"packets: {feed.packets}; connects {feed.connects}, logins {feed.logins}; problems {len(feed.errors)} ({err_rate:.2%}), e.g. {feed.errors[:2]}"),
              f"ticks seen {s['seen']}, accepted {s['accepted']}, stored {s['store_count']}, quarantined {s['quarantined']}",
              f"stocks with ticks {s['symbols_with_ticks']}/{len(symbols)}; median ticks per stock {s['ticks_per_symbol_median']}",
              f"first tick {s['first_tick']}, last tick {s['last_tick']}; longest gap between good ticks {s['max_gap_s']}s at {s['max_gap_at']}",
@@ -96,7 +123,7 @@ def main():
              f"guard seconds per state {s['seconds_in_state']}; state changes {len(s['transitions'])}: {s['transitions'][:12]}",
              f"replay twice identical: {s['replay_identical']} (sha256 {s['replay_sha256'][:16]}...); db {db}"]
     Path("reports").mkdir(exist_ok=True)
-    Path(f"reports/phase6_session_{day:%Y%m%d}{'' if full else '_trial'}.txt").write_text("\n".join(lines) + "\n")
+    Path(f"reports/phase6_session_{day:%Y%m%d}{'' if a.source == 'nse' else '_angelone'}{'' if full else '_trial'}.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     return 0 if verdict.endswith("PASS") else 1
 

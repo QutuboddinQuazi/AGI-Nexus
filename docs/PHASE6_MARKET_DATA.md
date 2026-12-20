@@ -31,16 +31,26 @@ Tests: `tests/test_recorder.py` (4 tests; 196 total in the sandbox). Honest limi
 
 ## Still open (batch 2 - needs a trading day and, for brokers, credentials)
 1. Live granularity measurement: `scripts/phase6_live_probe.py` on a trading day (09:15-15:30 IST). It polls NSE MCP quotes, so it measures polled snapshots (1-second stamps, cumulative volume), NOT exchange tick-by-tick. The recorder report now also states the DATA AGE (how old a tick is when it reaches us) and classes the feed real-time or delayed.
-2. Broker feed adapters for Dhan and Angel One (one connected at a time, D-003), credentials entered through a hidden prompt, never in chat.
+2. Broker feed: Angel One SmartAPI only (owner dropped Dhan permanently on 2026-12-20, D-024). Adapter built (batch 2b-2, unverified): needs the owner's SmartAPI app + TOTP, a real login, and live packets on a trading day. Credentials only through the hidden prompt, never in chat.
 3. Record one full session and replay it (exit gate): recorder built (batch 2b-1), live run pending; plus a real feed-break test during market hours (switch the phone's internet off for about a minute during a recording; the report must show stale, recovering, ok).
 4. Official trading-holiday list: DONE (batch 2a): 20 NSE holidays loaded on the phone 2026-12-20; refresh monthly with `scripts/phase6_holidays.py`.
 5. Applying a detected Nifty 50 change: mechanism built (batch 2a, owner phrase + effective date); no change is pending today.
 6. An always-on cloud service for the feed (the phone is for control).
 
+## Batch 2b-2: Angel One live feed (built from the official SDK 1.5.5; UNVERIFIED until a real login and live packets)
+| Piece | File | What it does |
+|---|---|---|
+| Feed + login | `app/market_data/angelone.py` | TOTP (RFC 6238 checked), login, websocket QUOTE packets for NSE cash stocks -> ticks when the day's volume rises, heartbeat, reconnect with at most 5 logins per run (a refused login is fatal, never looped). TLS certificates are verified (the SDK turns that off; we do not). Data only: it cannot place orders. |
+| Credentials | `data/secrets/angelone.json` | API key, client code, MPIN, TOTP secret; typed through hidden prompts by `scripts/phase6_angelone.py setup`; mode 600, git-ignored, never printed or sent to chat. |
+| Check | `scripts/phase6_angelone.py check` | login test, finds the Angel One token of all 50 stocks, checks the websocket library. |
+| Record | `scripts/phase6_record_session.py --source angelone` | same recorder, guard, replay proof and data-age report as the NSE source. |
+Open facts (from third-party sources, 2026-12-20): SmartAPI is free; since 1 April 2026 Angel One accepts API ORDERS only from a registered static IP (the phone's changing IP cannot, which is one more reason for the cloud service, item 6); whether a data-only key needs a static IP is unconfirmed. The real exchange-timestamp unit and time zone are checked by the data-age line of the first live report (a ~5.5 h age would mean a time-zone shift).
+Tests: `tests/test_angelone.py` (16 tests). Optional library: `requirements-feed.txt` (websocket-client, pure Python).
+
 ## Source limits (NSE's own statement, page https://www.nseindia.in/nse-mcp, read 2026-12-20)
 - Intraday data from the official NSE MCP is near real time delayed by 1-3 minutes; there is no tick-by-tick or order-book data.
 - NSE provides it for information and learning, not for real-time trading, investment advice or commercial products; it grants no licence to train or fine-tune AI on it. Terms of Use apply.
-- Consequence: the polled NSE MCP feed is the source for building, testing and recording the pipeline (and for research). Real-money intraday decisions need a real-time broker feed (Dhan Data API is a paid add-on, about Rs 499 + GST per month on Dhan's support pages, 2026-11-23; Angel One to be checked). Until then trading stays paper only. The first live recording measures the real data age.
+- Consequence: the polled NSE MCP feed is the source for building, testing and recording the pipeline (and for research). Real-money intraday decisions need a real-time broker feed (Dhan Data API is a paid add-on, about Rs 499 + GST per month on Dhan's support pages, 2026-11-23; Angel One to be checked). Until then no real-money order may be driven by this feed (D-002 still holds: no paper trading; validation is tests, backtest, replay, then the smallest real-money size). The first live recording measures the real data age.
 
 ## Honest limits
 - True exchange tick-by-tick is normally a licensed feed; what a broker feed actually gives is measured in batch 2 (D5).

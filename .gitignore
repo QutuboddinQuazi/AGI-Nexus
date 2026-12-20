@@ -50,3 +50,6 @@ data/outputs/
 # recorded ticks and official-list downloads (runtime)
 data/ticks/
 data/market_intelligence/official/
+
+# broker credentials (never commit)
+data/secrets/
