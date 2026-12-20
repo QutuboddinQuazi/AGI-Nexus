@@ -17,6 +17,7 @@ class SessionRecorder:
         self.per_symbol, self.transitions = {}, []
         self.last_accept, self.max_gap = None, (0.0, None)
         self.first_ts = self.last_ts = self.last_time = None
+        self.lags = []                           # seconds between a tick's own timestamp and the moment it reached us
 
     def _flush(self, now):
         if self.buf:
@@ -36,6 +37,7 @@ class SessionRecorder:
         self.seen += 1
         if self.guard.observe(tick, arrival) == "ok":
             self.accepted += 1
+            self.lags.append((arrival - tick.timestamp).total_seconds())
             self.buf.append(tick)
             self.per_symbol[tick.symbol] = self.per_symbol.get(tick.symbol, 0) + 1
             self.first_ts = self.first_ts or tick.timestamp
@@ -69,6 +71,10 @@ class SessionRecorder:
         d1, d2 = digest(replay(self.store)), digest(replay(self.store))
         n_store = self.store.count()
         counts = sorted(self.per_symbol.values())
+        lags = sorted(self.lags)
+        q = lambda f: round(lags[min(len(lags) - 1, int(f * len(lags)))], 1) if lags else None
+        data_age = {"samples": len(lags), "median_s": q(0.5), "p95_s": q(0.95), "max_s": q(1.0), "min_s": q(0.0)}
+        data_age["class"] = ("unknown" if not lags else "real-time" if data_age["p95_s"] <= 5 else "delayed")
         return {"seen": self.seen, "accepted": self.accepted, "inserted": self.inserted, "store_count": n_store,
                 "quarantined": dict(self.guard.quarantined),
                 "transitions": [(t.isoformat(timespec="seconds"), s) for t, s in self.transitions],
@@ -77,4 +83,4 @@ class SessionRecorder:
                 "symbols_with_ticks": len(counts), "ticks_per_symbol_median": statistics.median(counts) if counts else 0,
                 "first_tick": self.first_ts.isoformat(timespec="seconds") if self.first_ts else None,
                 "last_tick": self.last_ts.isoformat(timespec="seconds") if self.last_ts else None,
-                "replay_identical": d1 == d2 and n_store == self.store_before + self.inserted and n_store > 0, "replay_sha256": d1}
+                "data_age": data_age, "replay_identical": d1 == d2 and n_store == self.store_before + self.inserted and n_store > 0, "replay_sha256": d1}

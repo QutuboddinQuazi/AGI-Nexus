@@ -30,12 +30,17 @@ Tests: `tests/test_market_data_batch2.py` (13 tests; 192 total, passed on the ph
 Tests: `tests/test_recorder.py` (4 tests; 196 total in the sandbox). Honest limit: the source is polled snapshots, one cycle over 50 stocks may take far longer than 1 s; the report states the measured cycle time, which decides what granularity is really available.
 
 ## Still open (batch 2 - needs a trading day and, for brokers, credentials)
-1. Live granularity measurement: `scripts/phase6_live_probe.py` on a trading day (09:15-15:30 IST). It polls NSE MCP quotes, so it measures polled snapshots (1-second stamps, cumulative volume), NOT exchange tick-by-tick.
+1. Live granularity measurement: `scripts/phase6_live_probe.py` on a trading day (09:15-15:30 IST). It polls NSE MCP quotes, so it measures polled snapshots (1-second stamps, cumulative volume), NOT exchange tick-by-tick. The recorder report now also states the DATA AGE (how old a tick is when it reaches us) and classes the feed real-time or delayed.
 2. Broker feed adapters for Dhan and Angel One (one connected at a time, D-003), credentials entered through a hidden prompt, never in chat.
 3. Record one full session and replay it (exit gate): recorder built (batch 2b-1), live run pending; plus a real feed-break test during market hours (switch the phone's internet off for about a minute during a recording; the report must show stale, recovering, ok).
-4. Official trading-holiday list: code built (batch 2a); run `scripts/phase6_holidays.py` on the phone to load it (until then: unverified, weekdays assumed open).
+4. Official trading-holiday list: DONE (batch 2a): 20 NSE holidays loaded on the phone 2026-12-20; refresh monthly with `scripts/phase6_holidays.py`.
 5. Applying a detected Nifty 50 change: mechanism built (batch 2a, owner phrase + effective date); no change is pending today.
 6. An always-on cloud service for the feed (the phone is for control).
+
+## Source limits (NSE's own statement, page https://www.nseindia.in/nse-mcp, read 2026-12-20)
+- Intraday data from the official NSE MCP is near real time delayed by 1-3 minutes; there is no tick-by-tick or order-book data.
+- NSE provides it for information and learning, not for real-time trading, investment advice or commercial products; it grants no licence to train or fine-tune AI on it. Terms of Use apply.
+- Consequence: the polled NSE MCP feed is the source for building, testing and recording the pipeline (and for research). Real-money intraday decisions need a real-time broker feed (Dhan Data API is a paid add-on, about Rs 499 + GST per month on Dhan's support pages, 2026-11-23; Angel One to be checked). Until then trading stays paper only. The first live recording measures the real data age.
 
 ## Honest limits
 - True exchange tick-by-tick is normally a licensed feed; what a broker feed actually gives is measured in batch 2 (D5).

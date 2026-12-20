@@ -91,6 +91,8 @@ def main():
              f"ticks seen {s['seen']}, accepted {s['accepted']}, stored {s['store_count']}, quarantined {s['quarantined']}",
              f"stocks with ticks {s['symbols_with_ticks']}/{len(symbols)}; median ticks per stock {s['ticks_per_symbol_median']}",
              f"first tick {s['first_tick']}, last tick {s['last_tick']}; longest gap between good ticks {s['max_gap_s']}s at {s['max_gap_at']}",
+             f"data age when a tick reached us (phone clock minus the tick's own time): median {s['data_age']['median_s']}s, 95% {s['data_age']['p95_s']}s, max {s['data_age']['max_s']}s over {s['data_age']['samples']} ticks -> feed is {s['data_age']['class'].upper()}"
+             + ("  (fine for pipeline tests and research; NOT for real-money intraday decisions. NSE itself says this data is delayed 1-3 min and not for real-time trading. Needs the phone clock to be correct.)" if s['data_age']['class'] != "real-time" else ""),
              f"guard seconds per state {s['seconds_in_state']}; state changes {len(s['transitions'])}: {s['transitions'][:12]}",
              f"replay twice identical: {s['replay_identical']} (sha256 {s['replay_sha256'][:16]}...); db {db}"]
     Path("reports").mkdir(exist_ok=True)

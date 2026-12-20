@@ -37,8 +37,8 @@ def test_outage_without_any_tick_is_seen_through_sample(tmp_path):
 
 
 class FakeClient:
-    def __init__(self, clock, down=(0, 0)):
-        self.clock, self.down, self.vol, self.t0 = clock, down, {}, clock()
+    def __init__(self, clock, down=(0, 0), delay=0):
+        self.clock, self.down, self.delay, self.vol, self.t0 = clock, down, delay, {}, clock()
 
     def get_stock_quote(self, symbol):
         el = (self.clock() - self.t0).total_seconds()
@@ -46,7 +46,7 @@ class FakeClient:
             raise RuntimeError("feed down")
         self.vol[symbol] = self.vol.get(symbol, 1000) + 25
         now = self.clock()
-        return {"stock": {"latestTimestamp": now.strftime("%Y-%m-%d %H:%M:%S"), "volume": self.vol[symbol],
+        return {"stock": {"latestTimestamp": (now - timedelta(seconds=self.delay)).strftime("%Y-%m-%d %H:%M:%S"), "volume": self.vol[symbol],
                           "lastTradedPrice": 100.0 + (el % 7) * 0.05}}
 
 
@@ -80,3 +80,24 @@ def test_restarted_recording_still_counts_as_replay_identical(tmp_path):
         s = rec.summary()
         store.close()
         assert s["replay_identical"]
+
+
+def _record_with_delay(tmp_path, delay):
+    now = [datetime(2026, 12, 21, 10, 0, tzinfo=IST)]
+    clock = lambda: now[0]
+    rec = SessionRecorder(TickStore(str(tmp_path / f"t{delay}.db")), FeedGuard())
+
+    def hook(seconds):
+        rec.sample(clock())
+        now[0] += timedelta(seconds=seconds)
+
+    rec.run(PollingQuoteFeed(FakeClient(clock, delay=delay), ["A", "B"], poll_seconds=1.0, clock=clock, sleep=hook,
+                             stop_at=clock() + timedelta(minutes=1)))
+    return rec.summary(clock())["data_age"]
+
+
+def test_data_age_is_measured_and_classified(tmp_path):
+    slow = _record_with_delay(tmp_path, 120)                      # an NSE-MCP-like 2 minute old quote
+    assert slow["class"] == "delayed" and 119 <= slow["median_s"] <= 121 and slow["samples"] > 50
+    fast = _record_with_delay(tmp_path, 0)
+    assert fast["class"] == "real-time" and fast["p95_s"] <= 5
