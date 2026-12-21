@@ -1,8 +1,10 @@
 from datetime import date, datetime, timedelta
 
+import pytest
+
 from app.market_data.feed import PollingQuoteFeed, SimulatedFeed
 from app.market_data.feed_guard import FeedGuard
-from app.market_data.recorder import SessionRecorder
+from app.market_data.recorder import RecordingLock, SessionRecorder
 from app.market_data.session import IST, session_bounds
 from app.market_data.tick_store import TickStore
 
@@ -101,3 +103,25 @@ def test_data_age_is_measured_and_classified(tmp_path):
     assert slow["class"] == "delayed" and 119 <= slow["median_s"] <= 121 and slow["samples"] > 50
     fast = _record_with_delay(tmp_path, 0)
     assert fast["class"] == "real-time" and fast["p95_s"] <= 5
+
+
+def test_second_writer_in_the_same_file_is_detected_not_hidden(tmp_path):
+    path = str(tmp_path / "t.db")
+    store, other = TickStore(path), TickStore(path)
+    rec = SessionRecorder(store, FeedGuard())
+    rec.run(SimulatedFeed(["A", "B"], MONDAY, seconds=30, ticks_per_second=3, seed=1))
+    other.append_many([t for _, t in SimulatedFeed(["Z"], MONDAY, seconds=20, ticks_per_second=3, seed=9).ticks()])
+    s = rec.summary()
+    assert not s["replay_identical"] and s["replay_detail"]["another_writer_suspected"]
+    assert s["replay_detail"]["rows_in_file"] > s["replay_detail"]["expected_rows"]
+
+
+def test_recording_lock_blocks_a_second_recording_and_clears_stale_locks(tmp_path):
+    lock = str(tmp_path / "x.lock")
+    with RecordingLock(lock):
+        with pytest.raises(RuntimeError):
+            RecordingLock(lock).__enter__()
+    assert not (tmp_path / "x.lock").exists()
+    (tmp_path / "x.lock").write_text("99999999")                 # a crashed run left this behind
+    with RecordingLock(lock):
+        assert (tmp_path / "x.lock").read_text() != "99999999"

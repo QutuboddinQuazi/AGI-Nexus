@@ -1,8 +1,10 @@
 """Session recorder (Phase 6 exit gate, batch 2b): runs any FeedAdapter through the FeedGuard into the TickStore, keeps
 the numbers that show how good the feed really was, and proves the recording replays identically.
 `sample()` must also be called while no tick arrives (a sleep hook), otherwise an outage would never be seen."""
+import os
 import statistics
 from datetime import timedelta
+from pathlib import Path
 
 from app.market_data.replay import digest, replay
 
@@ -70,6 +72,7 @@ class SessionRecorder:
                 secs[s] = secs.get(s, 0.0) + max(0.0, (nxt[0] - t0).total_seconds())
         d1, d2 = digest(replay(self.store)), digest(replay(self.store))
         n_store = self.store.count()
+        expected = self.store_before + self.inserted
         counts = sorted(self.per_symbol.values())
         lags = sorted(self.lags)
         q = lambda f: round(lags[min(len(lags) - 1, int(f * len(lags)))], 1) if lags else None
@@ -83,4 +86,51 @@ class SessionRecorder:
                 "symbols_with_ticks": len(counts), "ticks_per_symbol_median": statistics.median(counts) if counts else 0,
                 "first_tick": self.first_ts.isoformat(timespec="seconds") if self.first_ts else None,
                 "last_tick": self.last_ts.isoformat(timespec="seconds") if self.last_ts else None,
-                "data_age": data_age, "replay_identical": d1 == d2 and n_store == self.store_before + self.inserted and n_store > 0, "replay_sha256": d1}
+                "data_age": data_age, "replay_identical": d1 == d2 and n_store == expected and n_store > 0, "replay_sha256": d1,
+                "replay_detail": {"digests_equal": d1 == d2, "rows_in_file": n_store, "expected_rows": expected,
+                                  "rows_before_this_run": self.store_before, "rows_added_by_this_run": self.inserted,
+                                  "another_writer_suspected": n_store != expected}}
+
+
+class RecordingLock:
+    """Only one recording at a time: two writers in one file make the replay proof meaningless."""
+
+    def __init__(self, path="data/ticks/.recording.lock"):
+        self.path = Path(path)
+
+    @staticmethod
+    def _alive(pid):
+        try:
+            os.kill(pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        for _ in range(2):
+            try:
+                fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
+                with os.fdopen(fd, "w") as f:
+                    f.write(str(os.getpid()))
+                return self
+            except FileExistsError:
+                try:
+                    pid = int(self.path.read_text().strip())
+                except (OSError, ValueError):
+                    pid = 0
+                if pid and pid != os.getpid() and self._alive(pid):
+                    raise RuntimeError(f"another recording is already running (process {pid}); stop it first")
+                if pid == os.getpid():
+                    raise RuntimeError("this process already holds the recording lock")
+                self.path.unlink(missing_ok=True)          # leftover of a crashed run
+        raise RuntimeError("could not take the recording lock")
+
+    def __exit__(self, *exc):
+        try:
+            if self.path.read_text().strip() == str(os.getpid()):
+                self.path.unlink()
+        except OSError:
+            pass

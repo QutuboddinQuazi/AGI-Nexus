@@ -47,6 +47,12 @@ Tests: `tests/test_recorder.py` (4 tests; 196 total in the sandbox). Honest limi
 Open facts (from third-party sources, 2026-12-20): SmartAPI is free; since 1 April 2026 Angel One accepts API ORDERS only from a registered static IP (the phone's changing IP cannot, which is one more reason for the cloud service, item 6); whether a data-only key needs a static IP is unconfirmed. The real exchange-timestamp unit and time zone are checked by the data-age line of the first live report (a ~5.5 h age would mean a time-zone shift).
 Tests: `tests/test_angelone.py` (16 tests). Optional library: `requirements-feed.txt` (websocket-client, pure Python).
 
+## First live trial 2026-12-21, NSE MCP polled, 50 stocks, 3 min (phone)
+- One poll cycle over 50 stocks took 25.6 s on average (8 polls); no quote errors; 50/50 stocks produced ticks (145 ticks, median 3 per stock).
+- Data age when a tick reached us: median 52.7 s, 95% 86.2 s, max 92.9 s -> DELAYED, as NSE says. About 3 new values per stock in 3.4 minutes means one fresh value per stock roughly every minute, so the real resolution of this source is about 1 minute, not the 26 s poll cycle.
+- Guard: two stale episodes (start-up, then 9 s at 10:01); longest gap between good ticks 40.8 s; no quarantined ticks.
+- The replay proof said FALSE because the file already held 119 ticks that this run did not write (264 rows vs 145 accepted): most likely an earlier or overlapping run wrote to the same per-day file. Fixed: one database file per run (name includes the start time), a lock that refuses a second recording at the same time, and the report now prints the row counts behind the check. To be confirmed by a clean re-run.
+
 ## Source limits (NSE's own statement, page https://www.nseindia.in/nse-mcp, read 2026-12-20)
 - Intraday data from the official NSE MCP is near real time delayed by 1-3 minutes; there is no tick-by-tick or order-book data.
 - NSE provides it for information and learning, not for real-time trading, investment advice or commercial products; it grants no licence to train or fine-tune AI on it. Terms of Use apply.
