@@ -53,6 +53,13 @@ Tests: `tests/test_angelone.py` (16 tests). Optional library: `requirements-feed
 - Guard: two stale episodes (start-up, then 9 s at 10:01); longest gap between good ticks 40.8 s; no quarantined ticks.
 - The replay proof said FALSE because the file already held 119 ticks that this run did not write (264 rows vs 145 accepted): most likely an earlier or overlapping run wrote to the same per-day file. Fixed: one database file per run (name includes the start time), a lock that refuses a second recording at the same time, and the report now prints the row counts behind the check. To be confirmed by a clean re-run.
 
+### Repeat trials (phone, NSE MCP polled, 50 stocks, 3 min each) - replay proof TRUE after the fix
+| Run | cycle over 50 stocks | data age median / 95% / max | ticks accepted | quarantined | longest gap |
+|---|---|---|---|---|---|
+| 2026-12-21 10:08 | 27.7 s | 48.8 / 84.5 / 88.5 s | 139 | 4 out_of_order | 9.5 s |
+| 2026-12-23 10:11 | 27.1 s | 24.2 / 76.9 / 85.5 s | 124 | 0 | 36.4 s |
+Read: always DELAYED (never near real time), the age varies run to run, resolution about one value per stock per minute; the guard and the replay proof behave as designed. Duplicate ticks (same stock, time, price, size) are ignored by the store (stored rows can be a few below accepted).
+
 ## Source limits (NSE's own statement, page https://www.nseindia.in/nse-mcp, read 2026-12-20)
 - Intraday data from the official NSE MCP is near real time delayed by 1-3 minutes; there is no tick-by-tick or order-book data.
 - NSE provides it for information and learning, not for real-time trading, investment advice or commercial products; it grants no licence to train or fine-tune AI on it. Terms of Use apply.

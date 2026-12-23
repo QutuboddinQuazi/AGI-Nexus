@@ -97,7 +97,7 @@ def main():
     wake(True)
     t0, interrupted = time.time(), False
     try:
-        with RecordingLock():
+        with RecordingLock(f"data/ticks/.recording_{a.source}.lock"):   # one per source: NSE and Angel One may run side by side
             rec.run(feed)
     except RuntimeError as exc:                # another recording is running
         print("STOPPED ", exc)
