@@ -61,11 +61,11 @@ class PollingQuoteFeed(FeedAdapter):
     cumulative volume), not exchange tick-by-tick. A tick is created only when the volume has increased."""
     name = "nse-mcp-polled"
 
-    def __init__(self, client, symbols, poll_seconds=1.0, clock=None, sleep=_time.sleep, stop_at=None):
+    def __init__(self, client, symbols, poll_seconds=1.0, clock=None, sleep=_time.sleep, stop_at=None, on_idle=None):
         self.client, self.symbols, self.poll = client, list(symbols), poll_seconds
         self.clock = clock or (lambda: datetime.now(IST))
-        self.sleep, self.stop_at = sleep, stop_at
-        self.vol, self.errors, self.polls = {}, [], 0
+        self.sleep, self.stop_at, self.on_idle = sleep, stop_at, on_idle
+        self.vol, self.errors, self.polls, self.error_count = {}, [], 0, 0
 
     def _convert(self, symbol, response):
         stock = response.get("stock") if isinstance(response, dict) else None
@@ -79,20 +79,33 @@ class PollingQuoteFeed(FeedAdapter):
             return None
         return TradeTick(symbol=symbol, timestamp=ts, price=price, quantity=volume - before, source=self.name)
 
-    def poll_once(self):
-        out = []
+    def _note_error(self, msg):
+        self.error_count += 1
+        self.errors.append(msg)
+        if len(self.errors) > 200:                    # a long outage must not grow memory without limit
+            del self.errors[:100]
+
+    def poll_iter(self):
+        """One pass over all stocks. Each tick is handed out the moment its quote arrives (so the guard sees real arrival
+        times), `on_idle` runs after every stock (a slow or dead connection is still noticed), and a pass stops at stop_at."""
         for s in self.symbols:
+            if self.stop_at is not None and self.clock() >= self.stop_at:
+                break
             try:
                 t = self._convert(s, self.client.get_stock_quote(s))
             except Exception as exc:
-                self.errors.append(f"{s}: {str(exc)[:80]}")
-                continue
+                self._note_error(f"{s}: {str(exc)[:80]}")
+                t = None
             if t:
-                out.append((self.clock(), t))
+                yield self.clock(), t
+            if self.on_idle:
+                self.on_idle(self.clock())
         self.polls += 1
-        return out
+
+    def poll_once(self):
+        return list(self.poll_iter())
 
     def ticks(self):
         while self.stop_at is None or self.clock() < self.stop_at:
-            yield from self.poll_once()
+            yield from self.poll_iter()
             self.sleep(self.poll)

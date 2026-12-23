@@ -29,13 +29,22 @@ Tests: `tests/test_market_data_batch2.py` (13 tests; 192 total, passed on the ph
 
 Tests: `tests/test_recorder.py` (4 tests; 196 total in the sandbox). Honest limit: the source is polled snapshots, one cycle over 50 stocks may take far longer than 1 s; the report states the measured cycle time, which decides what granularity is really available.
 
-## Still open (batch 2 - needs a trading day and, for brokers, credentials)
-1. Live granularity measurement: `scripts/phase6_live_probe.py` on a trading day (09:15-15:30 IST). It polls NSE MCP quotes, so it measures polled snapshots (1-second stamps, cumulative volume), NOT exchange tick-by-tick. The recorder report now also states the DATA AGE (how old a tick is when it reaches us) and classes the feed real-time or delayed.
-2. Broker feed: Angel One SmartAPI only (owner dropped Dhan permanently on 2026-12-20, D-024). Adapter built (batch 2b-2, unverified): needs the owner's SmartAPI app + TOTP, a real login, and live packets on a trading day. Credentials only through the hidden prompt, never in chat.
-3. Record one full session and replay it (exit gate): recorder built (batch 2b-1), live run pending; plus a real feed-break test during market hours (switch the phone's internet off for about a minute during a recording; the report must show stale, recovering, ok).
-4. Official trading-holiday list: DONE (batch 2a): 20 NSE holidays loaded on the phone 2026-12-20; refresh monthly with `scripts/phase6_holidays.py`.
-5. Applying a detected Nifty 50 change: mechanism built (batch 2a, owner phrase + effective date); no change is pending today.
-6. An always-on cloud service for the feed (the phone is for control).
+## Phase 6 exit gate (owner decision D-026, 2026-12-23)
+Phase 6 closes when ONE full NSE session (09:15-15:30 IST) is recorded from the free official NSE MCP source and replays identically (`scripts/phase6_record_session.py`, report `EXIT GATE PASS`). This proves the pipeline (feed, guard, store, candles, replay). It does NOT prove a real-time feed: NSE's data is delayed and one fresh value per stock per minute (see below).
+Run it the evening before: `scripts/phase6_preflight.py` (clock, disk, battery, MCP, lock); start it between 08:45 and 09:14.
+
+## Next stage after the gate: real-time broker feed (separate, required before any real-money order)
+- Broker: Angel One SmartAPI (D-024). Adapter built and unit-tested, UNVERIFIED. Blocked by the SmartAPI app form, which asks for a static IP (question posted for Angel One; unanswered as of 2026-12-23).
+- Orders need a registered static IP for any broker (SEBI rule since 2026-04-01). Routes: a small VPS with a fixed IP, or the agent stays on the phone and only broker calls go through a static-IP proxy; the owner decides at this stage.
+- Dhan is NOT built (D-024). If the owner wants a one-month data test, the Dhan Data API costs Rs 499 + GST per month (auto-renews every 30 days; cancel via Profile -> Get Trading & Data APIs -> Cancel Plan); a feed adapter must be ready first.
+- Neither broker gives true tick-by-tick: Dhan says its WebSocket is event-based snapshots every second. The blueprint's "tick by tick" wish is therefore "second-by-second snapshots" in practice (OPEN for the owner to accept).
+- Anything tuned on the delayed NSE data (thresholds, strategy parameters) must be re-validated on the real-time feed.
+
+## Other open items
+1. Live granularity measurement: done by the trials (cycle 25-28 s per 50 stocks; one fresh value per stock about every minute; data age median 24-53 s).
+2. Official trading-holiday list: DONE (20 NSE holidays loaded on the phone 2026-12-20); refresh monthly with `scripts/phase6_holidays.py`.
+3. Applying a detected Nifty 50 change: mechanism built (batch 2a); no change pending.
+4. Always-on cloud service: decided at the real-time stage (above).
 
 ## Batch 2b-2: Angel One live feed (built from the official SDK 1.5.5; UNVERIFIED until a real login and live packets)
 | Piece | File | What it does |
@@ -64,6 +73,9 @@ Read: always DELAYED (never near real time), the age varies run to run, resoluti
 - Intraday data from the official NSE MCP is near real time delayed by 1-3 minutes; there is no tick-by-tick or order-book data.
 - NSE provides it for information and learning, not for real-time trading, investment advice or commercial products; it grants no licence to train or fine-tune AI on it. Terms of Use apply.
 - Consequence: the polled NSE MCP feed is the source for building, testing and recording the pipeline (and for research). Real-money intraday decisions need a real-time broker feed (Dhan Data API is a paid add-on, about Rs 499 + GST per month on Dhan's support pages, 2026-11-23; Angel One to be checked). Until then no real-money order may be driven by this feed (D-002 still holds: no paper trading; validation is tests, backtest, replay, then the smallest real-money size). The first live recording measures the real data age.
+
+## Recording hardening (2026-12-23)
+The polling feed now hands out each tick as its quote arrives, calls the guard hook after every stock (a hung or dead connection is noticed within one request, not one whole pass), stops mid-pass at 15:30, and caps its error list (the count is kept). The guard for the NSE source waits 60 s before 'stale' (the data arrives in bursts). `app/market_data/preflight.py` checks trading day, holiday list, phone clock against internet time, disk, battery, wake lock, other recordings and the NSE MCP before a long run.
 
 ## Honest limits
 - True exchange tick-by-tick is normally a licensed feed; what a broker feed actually gives is measured in batch 2 (D5).

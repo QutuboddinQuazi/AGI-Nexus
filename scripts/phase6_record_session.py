@@ -57,7 +57,7 @@ def main():
         now = datetime.now(IST)
     stop = end if full else min(end, now + timedelta(minutes=a.minutes))
     db = f"data/ticks/session_{day:%Y%m%d}_{now:%H%M}{'' if a.source == 'nse' else '_angelone'}{'' if full else '_trial'}.db"
-    store, guard = TickStore(db), FeedGuard(holidays=holidays)
+    store, guard = TickStore(db), FeedGuard(holidays=holidays, stale_after_s=60.0 if a.source == 'nse' else 15.0)   # NSE polled data arrives in bursts
     rec = SessionRecorder(store, guard)
     nxt = [now]
 
@@ -92,7 +92,7 @@ def main():
             return 1
         feed = ao.AngelOneFeed(creds, by_token, stop_at=stop, on_idle=idle, sleep=hook)
     else:
-        feed = PollingQuoteFeed(NSEMCPClient(), symbols, poll_seconds=a.poll, stop_at=stop, sleep=hook)
+        feed = PollingQuoteFeed(NSEMCPClient(), symbols, poll_seconds=a.poll, stop_at=stop, sleep=hook, on_idle=idle)
     print(f"Recording {len(symbols)} stocks until {stop:%H:%M} IST into {db}. Keep Termux open and the phone awake/charging.", flush=True)
     wake(True)
     t0, interrupted = time.time(), False
@@ -110,14 +110,15 @@ def main():
     s = rec.summary(end_t)
     work = feed.packets if a.source == "angelone" else feed.polls * len(symbols)
     cycle = (time.time() - t0) / feed.polls if a.source == "nse" and feed.polls else float("nan")
-    err_rate = len(feed.errors) / max(1, work)
+    n_err = getattr(feed, "error_count", len(feed.errors))
+    err_rate = n_err / max(1, work)
     covers = bool(s["first_tick"] and s["last_tick"] and s["first_tick"][11:16] <= "09:20" and s["last_tick"][11:16] >= "15:25")
     verdict = ("EXIT GATE PASS" if full and not interrupted and s["replay_identical"] and covers and err_rate < 0.05 else
                "EXIT GATE FAIL" if full else "TRIAL " + ("PASS" if s["replay_identical"] else "FAIL"))
     lines = [f"Phase 6 session recording {day} - {verdict}",
              (f"source: NSE MCP polled quotes (not exchange tick-by-tick); {len(symbols)} stocks; poll {a.poll}s; interrupted={interrupted}"
               if a.source == "nse" else f"source: Angel One SmartAPI websocket (QUOTE mode, NSE cash); {len(symbols)} stocks; interrupted={interrupted}"),
-             (f"polls: {feed.polls}; one full cycle over all stocks took {cycle:.1f}s on average; quote errors {len(feed.errors)} ({err_rate:.1%}), e.g. {feed.errors[:2]}"
+             (f"polls: {feed.polls}; one full cycle over all stocks took {cycle:.1f}s on average; quote errors {n_err} ({err_rate:.1%}), e.g. {feed.errors[:2]}"
               if a.source == "nse" else f"packets: {feed.packets}; connects {feed.connects}, logins {feed.logins}; problems {len(feed.errors)} ({err_rate:.2%}), e.g. {feed.errors[:2]}"),
              f"ticks seen {s['seen']}, accepted {s['accepted']}, stored {s['store_count']}, quarantined {s['quarantined']}",
              f"stocks with ticks {s['symbols_with_ticks']}/{len(symbols)}; median ticks per stock {s['ticks_per_symbol_median']}",
