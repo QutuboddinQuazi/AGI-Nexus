@@ -33,6 +33,13 @@ Tests: `tests/test_recorder.py` (4 tests; 196 total in the sandbox). Honest limi
 Phase 6 closes when ONE full NSE session (09:15-15:30 IST) is recorded from the free official NSE MCP source and replays identically (`scripts/phase6_record_session.py`, report `EXIT GATE PASS`). This proves the pipeline (feed, guard, store, candles, replay). It does NOT prove a real-time feed: NSE's data is delayed and one fresh value per stock per minute (see below).
 Run it the evening before: `scripts/phase6_preflight.py` (clock, disk, battery, MCP, lock); start it between 08:45 and 09:14.
 
+## Exit-gate attempt 1 (2026-12-24, phone): NOT passed - recording ended early
+- Database `data/ticks/session_20261224_0915.db`: 19,359 ticks, first tick 09:15:32 IST, last tick 15:10:32 IST, no final report (the process ended around 15:11-15:12, before 15:30; the Termux window showed a fresh session afterwards; exact cause unknown, most likely Android stopping Termux while the owner was on calls).
+- Until 10:50 the 5-minute lines showed state ok, 0 quarantined, steady ~250-315 ticks per 5 minutes; the owner reports it ran normally all day.
+- Judged from the database alone with `scripts/phase6_finalize_session.py` (replay proof and coverage; guard states and data age are not in the database).
+- Hardening added: SIGTERM/SIGHUP now stop the recorder cleanly and still write the report; a checkpoint file `reports/phase6_session_<date>_running.txt` is written every 5 minutes; `--detach` runs the recorder in the background so closing the Termux window does not stop it (`scripts/phase6_status.py` shows it); owner to set Android battery usage for Termux to unrestricted.
+- Retry on the next trading day (Mon 2026-12-28 if 2026-12-25 is on the holiday list).
+
 ## Next stage after the gate: real-time broker feed (separate, required before any real-money order)
 - Broker: Angel One SmartAPI (D-024). Adapter built and unit-tested, UNVERIFIED. Blocked by the SmartAPI app form, which asks for a static IP (question posted for Angel One; unanswered as of 2026-12-23).
 - Orders need a registered static IP for any broker (SEBI rule since 2026-04-01). Routes: a small VPS with a fixed IP, or the agent stays on the phone and only broker calls go through a static-IP proxy; the owner decides at this stage.

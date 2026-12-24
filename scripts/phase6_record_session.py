@@ -5,6 +5,7 @@ This is the Phase 6 exit-gate recording (polled snapshots, NOT exchange tick-by-
   add  --source angelone  to record the Angel One live feed instead (after scripts/phase6_angelone.py setup)"""
 import argparse
 import os
+import signal
 import shutil
 import subprocess
 import sys
@@ -36,6 +37,7 @@ def main():
     ap.add_argument("--symbols", default="", help="comma list; default = the 50 Nifty stocks in force today")
     ap.add_argument("--poll", type=float, default=1.0)
     ap.add_argument("--source", choices=["nse", "angelone"], default="nse")
+    ap.add_argument("--detach", action="store_true", help="run in the background; closing the Termux window does not stop it")
     a = ap.parse_args()
     now, holidays = datetime.now(IST), load_holidays()
     day = now.date()
@@ -50,6 +52,15 @@ def main():
         print("NOTE holiday list not loaded (weekdays assumed open); run scripts/phase6_holidays.py once.")
     symbols = [s.strip().upper() for s in a.symbols.split(",") if s.strip()] or [r["Symbol"] for r in universe.active_rows(day)]
     full = a.minutes is None
+    if a.detach:
+        log = Path(f"data/ticks/run_{now:%Y%m%d_%H%M}.log")
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with open(log, "ab") as f:
+            subprocess.Popen([sys.executable, str(Path(__file__).resolve())] + [x for x in sys.argv[1:] if x != "--detach"],
+                             stdout=f, stderr=f, stdin=subprocess.DEVNULL, start_new_session=True)
+        print(f"Recording started in the background (log: {log}). You may close this window.")
+        print("Look at it any time with:  .venv/bin/python scripts/phase6_status.py")
+        return 0
     if now < start:
         print(f"Waiting for 09:15 IST ({(start - now).total_seconds() / 60:.0f} min)...")
         while datetime.now(IST) < start:
@@ -65,6 +76,9 @@ def main():
         if t >= nxt[0]:
             print(f"{t:%H:%M} IST  state={rec.sample(t)}  ticks stored~{rec.accepted}  quarantined={sum(guard.quarantined.values())}", flush=True)
             nxt[0] = t + timedelta(minutes=5)
+            Path("reports").mkdir(exist_ok=True)
+            Path(f"reports/phase6_session_{day:%Y%m%d}_running.txt").write_text(
+                f"{t.isoformat(timespec='seconds')} state={rec.sample(t)} accepted={rec.accepted} quarantined={dict(guard.quarantined)} last_tick={rec.last_ts}\n")
 
     def hook(seconds):                       # runs once per poll cycle / reconnect wait, also when nothing arrives
         t = datetime.now(IST)
@@ -94,6 +108,10 @@ def main():
     else:
         feed = PollingQuoteFeed(NSEMCPClient(), symbols, poll_seconds=a.poll, stop_at=stop, sleep=hook, on_idle=idle)
     print(f"Recording {len(symbols)} stocks until {stop:%H:%M} IST into {db}. Keep Termux open and the phone awake/charging.", flush=True)
+    def _stop(signum, frame):
+        raise KeyboardInterrupt
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, _stop)
     wake(True)
     t0, interrupted = time.time(), False
     try:
